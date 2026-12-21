@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>リズム幾何学・動的図鑑 / Rhythmic Geometry Atlas</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --surface: rgba(14, 19, 29, 0.86);
+      --surface-strong: rgba(16, 22, 34, 0.96);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #eef2f8;
+      --muted: #8a95a8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --danger: #f43f5e;
+      --topbar-h: 46px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #101724 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+    }
+
+    /* Ultra-slim Non-scrolling Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-h);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.5vw, 10px);
+      padding: 0 clamp(4px, 1.6vw, 10px);
+      background: rgba(10, 14, 22, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .tb-btn {
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: clamp(10px, 2.5vw, 12px);
+      font-weight: 650;
+      padding: 0 clamp(7px, 2vw, 12px);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.11); }
+    .tb-btn.play.playing {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: rgba(52, 211, 153, 0.8);
+      color: #d1fae5;
+    }
+    .tb-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.78);
+      color: #e0f2fe;
+    }
+
+    .tb-sample-btn {
+      max-width: clamp(92px, 26vw, 190px);
+      min-width: 0;
+      flex-shrink: 1;
+      overflow: hidden;
+      justify-content: flex-start;
+    }
+    .tb-sample-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .tb-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .tb-label {
+      font-size: clamp(8px, 1.9vw, 10px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tb-stepper {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      font-size: clamp(10px, 2.3vw, 11px);
+      flex-shrink: 0;
+    }
+    .tb-stepper button {
+      width: clamp(20px, 4.4vw, 24px);
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: clamp(12px, 2.8vw, 14px);
+      cursor: pointer;
+      padding: 0;
+    }
+    .tb-stepper button:active { background: rgba(255, 255, 255, 0.16); }
+    .tb-stepper span {
+      padding: 0 3px;
+      font-variant-numeric: tabular-nums;
+      min-width: clamp(28px, 6.8vw, 40px);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    @media (max-width: 520px) {
+      .tb-label { display: none; }
+    }
+
+    /* Full-Bleed Canvas Stage */
+    .stage {
+      position: fixed;
+      inset: 0;
+      top: var(--topbar-h);
+      overflow: hidden;
+    }
+    canvas#stageCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#stageCanvas:active { cursor: grabbing; }
+
+    /* Sample / Pattern Floating Popover */
+    .sample-popover {
+      position: fixed;
+      top: calc(var(--topbar-h) + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      width: min(350px, calc(100vw - 20px));
+      max-height: min(64vh, 460px);
+      z-index: 65;
+      background: var(--surface-strong);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      overflow: hidden;
+    }
+    .sample-popover.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .pop-head {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pop-title {
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pop-count {
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .pop-save-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .pop-input {
+      flex: 1;
+      min-width: 0;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(8, 12, 20, 0.8);
+      color: var(--text);
+      font-size: 11px;
+      padding: 0 10px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .pop-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+    .pop-save-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.22);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pop-list {
+      padding: 8px 10px 10px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pattern-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.035);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .pattern-row:hover {
+      background: rgba(56, 189, 248, 0.09);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .pattern-row.current {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .pattern-info { flex: 1; min-width: 0; }
+    .pattern-name {
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pattern-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+    .pattern-load-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.16);
+      color: #d1fae5;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pattern-del-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.14);
+      color: #fecdd3;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Top-Left Floating Layer HUD */
+    .layer-hud {
+      position: fixed;
+      top: calc(var(--topbar-h) + 10px);
+      left: 10px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+      max-width: min(62vw, 290px);
+    }
+    .hud-chip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 7px 4px 5px;
+      border-radius: 999px;
+      background: rgba(14, 19, 29, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+      touch-action: pan-y;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .hud-chip.active {
+      background: rgba(20, 29, 44, 0.94);
+      border-color: var(--chip-color, var(--accent));
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.24), inset 2px 0 0 var(--chip-color, var(--accent));
+    }
+    .hud-chip.flash { animation: chipPulse 0.48s ease; }
+    @keyframes chipPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); box-shadow: 0 0 18px 2px rgba(56, 189, 248, 0.42); }
+      100% { transform: scale(1); }
+    }
+    .hud-chip.dragging {
+      opacity: 0.95;
+      border-color: var(--accent);
+      background: rgba(26, 36, 54, 0.96);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+    }
+    .hud-chip.is-muted .hud-name,
+    .hud-chip.is-muted .hud-meta { opacity: 0.52; }
+    .hud-handle {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: -1px;
+      padding: 2px 3px;
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .hud-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .hud-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 102px; font-weight: 600; }
+    .hud-meta { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hud-badge {
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.2);
+      color: #a7f3d0;
+      white-space: nowrap;
+    }
+    .hud-mute-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 9px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    .hud-mute-btn.muted {
+      background: rgba(244, 63, 94, 0.34);
+      border-color: var(--danger);
+      color: #fecdd3;
+    }
+    .hud-add-chip {
+      pointer-events: auto;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px dashed rgba(56, 189, 248, 0.55);
+      background: rgba(14, 19, 29, 0.72);
+      backdrop-filter: blur(10px);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hud-add-chip:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-style: solid;
+    }
+
+    /* Bottom Floating 1-Row Inspector Bar */
+    .inspector-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(18px);
+      max-width: calc(100vw - 16px);
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-strong);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inspector-bar::-webkit-scrollbar { display: none; }
+    .inspector-bar.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .insp-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+      padding-right: 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .insp-item:last-child {
+      padding-right: 0;
+      border-right: none;
+    }
+    .insp-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .insp-step {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+    .insp-step button {
+      width: 24px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .insp-step button:active { background: rgba(255, 255, 255, 0.16); }
+    .insp-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 0 2px;
+    }
+    .insp-select {
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #131a27;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0 8px;
+      outline: none;
+    }
+    .insp-range {
+      width: 58px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .insp-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .insp-icon-btn.muted {
+      background: rgba(244, 63, 94, 0.34);
+      border-color: var(--danger);
+      color: #fecdd3;
+    }
+    .insp-icon-btn.danger {
+      color: #fecdd3;
+      border-color: rgba(244, 63, 94, 0.38);
+      font-size: 14px;
+    }
+    .insp-icon-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      .inspector-bar {
+        width: calc(100vw - 12px);
+        max-width: calc(100vw - 12px);
+        border-radius: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+        overflow-x: visible;
+        gap: 6px;
+        padding: 8px;
+      }
+      .insp-item {
+        padding-right: 4px;
+        border-right: none;
+      }
+      .insp-step {
+        height: 26px;
+      }
+      .insp-step button {
+        width: 22px;
+        font-size: 12px;
+      }
+      .insp-val {
+        min-width: 20px;
+        font-size: 10px;
+      }
+      .insp-select {
+        height: 26px;
+        font-size: 10px;
+        padding: 0 6px;
+      }
+      .insp-range {
+        width: 48px;
+      }
+      .insp-icon-btn {
+        width: 26px;
+        height: 26px;
+        font-size: 10px;
+      }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(var(--topbar-h) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 80;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <button class="tb-btn play" id="playBtn">▶ PLAY</button>
+    <button class="tb-btn tb-sample-btn" id="sampleBtn" title="パターン / サンプルを選択">
+      <span>♪</span>
+      <span class="tb-sample-label" id="sampleBtnLabel">Sample</span>
+      <span style="font-size:9px;color:var(--muted);">▾</span>
+    </button>
+    <div class="tb-group" title="BPM">
+      <span class="tb-label">BPM</span>
+      <div class="tb-stepper">
+        <button id="bpmMinus">−</button>
+        <span id="bpmVal">120</span>
+        <button id="bpmPlus">+</button>
+      </div>
+    </div>
+    <div class="tb-group" title="SWING">
+      <span class="tb-label">SWING</span>
+      <div class="tb-stepper">
+        <button id="swingMinus">−</button>
+        <span id="swingVal">±0%</span>
+        <button id="swingPlus">+</button>
+      </div>
+    </div>
+    <button class="tb-btn" id="dftToggleBtn" title="DFT合成スペクトル表示">DFT</button>
+  </header>
+
+  <div class="sample-popover" id="samplePopover" role="dialog" aria-label="パターンとサンプル">
+    <div class="pop-head">
+      <div class="pop-title">
+        <span>♪ パターン / サンプル</span>
+        <span class="pop-count" id="patternCountMeta">14</span>
+      </div>
+      <button class="insp-icon-btn" id="closePopoverBtn" style="width:24px;height:24px;font-size:13px;" title="閉じる">×</button>
+    </div>
+    <div class="pop-save-row">
+      <input type="text" class="pop-input" id="patternNameInput" placeholder="現在のパターンを保存（名前）" maxlength="40" />
+      <button class="pop-save-btn" id="savePatternBtn">保存</button>
+    </div>
+    <div class="pop-list" id="patternList"></div>
+  </div>
+
+  <main class="stage">
+    <canvas id="stageCanvas"></canvas>
+    <div class="layer-hud" id="layerHud"></div>
+  </main>
+
+  <div class="inspector-bar" id="inspectorBar" aria-label="選択中のレイヤー編集バー"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. Constants & Safe Helpers
+      // ============================================================
+      const PATTERN_STORAGE_KEY = 'rga_patterns_v1';
+      const LAST_STARTUP_KEY = 'rga_last_startup_pattern';
+      const DOUBLE_TAP_MS = 320;
+      const DOUBLE_TAP_DIST = 26;
+      const MOVE_SLOP_PX = 8;
+
+      const DRAG_HYSTERESIS = {
+        deleteEnterRatio: 0.22,
+        deleteExitRatio: 0.32,
+        addEnterOffset: 42,
+        addExitOffset: 26,
+      };
+
+      const PALETTE = ['#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#22d3ee'];
+      const VOICES = ['kick', 'snare', 'hat', 'pluck', 'bell', 'bass'];
+
+      function safeVibrate(ms) {
+        try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+      }
+
+      function safeSetPointerCapture(el, id) {
+        try { if (el && el.setPointerCapture) el.setPointerCapture(id); } catch (_) {}
+      }
+
+      function drawRoundRect(c, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      function wrapPhase(phase, n) {
+        const m = Math.max(1, n);
+        let r = phase % m;
+        if (r < 0) r += m;
+        return r;
+      }
+
+      function gcd(a, b) {
+        a = Math.abs(Math.round(a));
+        b = Math.abs(Math.round(b));
+        while (b) { const t = b; b = a % b; a = t; }
+        return a || 1;
+      }
+
+      function lcm(a, b) {
+        if (!a || !b) return 1;
+        return Math.abs(a * b) / gcd(a, b);
+      }
+
+      function computeCycleLcm(targetLayers) {
+        const active = targetLayers.filter((l) => !l.muted);
+        const list = active.length ? active : targetLayers;
+        if (!list.length) return 16;
+        return list.reduce((acc, l) => lcm(acc, l.n), 1);
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = String(hex || '#38bdf8').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+        const num = parseInt(full, 16);
+        return `rgba(${(num >> 16) & 255},${(num >> 8) & 255},${num & 255},${alpha})`;
+      }
+
+      function norm01(v) {
+        let r = v % 1;
+        if (r < 0) r += 1;
+        return r;
+      }
+
+      function angularDist01(a, b) {
+        const d = Math.abs(norm01(a) - norm01(b));
+        return Math.min(d, 1 - d);
+      }
+
+      function formatSwingText(val) {
+        return `${val > 0 ? '+' : val === 0 ? '±' : ''}${val}%`;
+      }
+
+      function pickRimCandidate(x, y, cx, cy, baseR, targetLayers, activeId, thresholdPx = 12) {
+        let best = null;
+        for (let i = targetLayers.length - 1; i >= 0; i--) {
+          const layer = targetLayers[i];
+          if (layer.vertices.length >= layer.n) continue;
+          const ringR = baseR * layer.radius;
+          const dist = Math.abs(Math.hypot(x - cx, y - cy) - ringR);
+          if (dist > thresholdPx) continue;
+          const score = dist - (layer.id === activeId ? 5.5 : 0) + (layer.muted ? 8.0 : 0);
+          if (!best || score < best.score) best = { layer, dist, score };
+        }
+        return best ? best.layer : null;
+      }
+
+      function updateVertexDragIntent(dragState, distFromCenter, ringRadius) {
+        const ratio = distFromCenter / Math.max(ringRadius, 1);
+        const deltaOut = distFromCenter - ringRadius;
+
+        if (dragState.intent === 'delete') {
+          if (ratio > DRAG_HYSTERESIS.deleteExitRatio) dragState.intent = 'move';
+        } else if (ratio < DRAG_HYSTERESIS.deleteEnterRatio && dragState.canDeleteVertex) {
+          dragState.intent = 'delete';
+        }
+
+        if (dragState.intent === 'add') {
+          if (deltaOut < DRAG_HYSTERESIS.addExitOffset) dragState.intent = 'move';
+        } else if (deltaOut > DRAG_HYSTERESIS.addEnterOffset && dragState.canAddVertex) {
+          dragState.intent = 'add';
+        }
+        return dragState.intent;
+      }
+
+      // ============================================================
+      // 2. App State
+      // ============================================================
+      let nextLayerId = 1;
+      let layers = [];
+      let activeLayerId = null;
+      let undoStack = [];
+      let currentPatternName = 'Default Poly';
+      let popoverOpen = false;
+      let savedPatterns = [];
+
+      const transport = {
+        playing: false,
+        bpm: 120,
+        swing: 0,
+        startTime: 0,
+        lastCycle: 0,
+        phase01: 0,
+      };
+
+      const view = {
+        zoom: 1,
+        snap: true,
+        showDFT: false,
+        dftHistory: [],
+        lastDftSampleAt: 0,
+        flashDftLayerId: null,
+        flashDftUntil: 0,
+      };
+
+      // ============================================================
+      // 3. Euclidean & Layer Helpers
+      // ============================================================
+      function euclideanSteps(k, n) {
+        const steps = [];
+        k = Math.max(0, Math.min(k, n));
+        for (let i = 0; i < n; i++) {
+          if (Math.floor((i * k) / n) !== Math.floor(((i - 1) * k) / n)) {
+            steps.push(i / n);
+          }
+        }
+        return steps;
+      }
+
+      function makeLayer({ name, n = 12, k = 4, phase = 0, autoPhaseStep = 0, radius = 0.76, voice = 'pluck', color }) {
+        const id = nextLayerId++;
+        return {
+          id,
+          name: name || `Layer ${id}`,
+          n,
+          phase: wrapPhase(phase, n),
+          phaseFrac: 0,
+          autoPhaseStep,
+          radius,
+          voice,
+          color: color || PALETTE[(id - 1) % PALETTE.length],
+          muted: false,
+          vertices: euclideanSteps(k, n),
+          ghostVertices: null,
+          ghostUntil: 0,
+          pulseUntil: 0,
+          zIndex: layers.length,
+          dftLane: layers.length + 1,
+        };
+      }
+
+      function syncLayerOrderMeta() {
+        layers.forEach((l, i) => { l.zIndex = i; l.dftLane = i + 1; });
+      }
+
+      function getActiveLayer() {
+        if (activeLayerId == null) return null;
+        return layers.find((l) => l.id === activeLayerId) || null;
+      }
+
+      function pushUndo() {
+        undoStack.push(JSON.stringify(layers));
+        if (undoStack.length > 30) undoStack.shift();
+      }
+
+      function undo() {
+        if (!undoStack.length) {
+          showToast('これ以上戻せません');
+          return;
+        }
+        layers = JSON.parse(undoStack.pop());
+        if (activeLayerId != null && !layers.some((l) => l.id === activeLayerId)) {
+          activeLayerId = layers[0]?.id ?? null;
+        }
+        syncLayerOrderMeta();
+        refreshUI();
+        showToast('元に戻しました');
+      }
+
+      function getEffectiveVertices(layer) {
+        const shift = layer.phase / layer.n + layer.phaseFrac;
+        return layer.vertices.map((a) => norm01(a + shift));
+      }
+
+      function computeHarmonics(layer) {
+        const eff = getEffectiveVertices(layer);
+        const mags = [];
+        for (let m = 1; m <= 6; m++) {
+          let re = 0, im = 0;
+          eff.forEach((a) => {
+            const ang = 2 * Math.PI * m * a;
+            re += Math.cos(ang);
+            im -= Math.sin(ang);
+          });
+          mags.push(eff.length ? Math.hypot(re, im) / eff.length : 0);
+        }
+        return mags;
+      }
+
+      // ============================================================
+      // 4. Web Audio Engine
+      // ============================================================
+      let audioCtx = null;
+      function ensureAudio() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) {}
+      }
+
+      function playVoice(voice, gainScale = 1) {
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const g = audioCtx.createGain();
+          g.connect(audioCtx.destination);
+          const vol = 0.28 * gainScale;
+
+          if (voice === 'kick') {
+            const o = audioCtx.createOscillator();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(140, now);
+            o.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+            g.gain.setValueAtTime(vol * 1.35, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            o.connect(g); o.start(now); o.stop(now + 0.19);
+          } else if (voice === 'snare') {
+            const o = audioCtx.createOscillator();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(215, now);
+            o.frequency.exponentialRampToValueAtTime(92, now + 0.09);
+            g.gain.setValueAtTime(vol * 0.9, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            o.connect(g); o.start(now); o.stop(now + 0.13);
+          } else if (voice === 'hat') {
+            const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.05), audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            const hp = audioCtx.createBiquadFilter();
+            hp.type = 'highpass'; hp.frequency.value = 6000;
+            g.gain.setValueAtTime(vol * 0.45, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            src.connect(hp).connect(g); src.start(now);
+          } else if (voice === 'bell') {
+            const o = audioCtx.createOscillator();
+            o.type = 'sine'; o.frequency.setValueAtTime(880, now);
+            g.gain.setValueAtTime(vol * 0.55, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            o.connect(g); o.start(now); o.stop(now + 0.29);
+          } else if (voice === 'bass') {
+            const o = audioCtx.createOscillator();
+            o.type = 'sawtooth';
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.value = 420;
+            o.frequency.setValueAtTime(110, now);
+            g.gain.setValueAtTime(vol * 0.65, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            o.connect(lp).connect(g); o.start(now); o.stop(now + 0.17);
+          } else {
+            const o = audioCtx.createOscillator();
+            o.type = 'triangle'; o.frequency.setValueAtTime(440, now);
+            g.gain.setValueAtTime(vol * 0.6, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            o.connect(g); o.start(now); o.stop(now + 0.15);
+          }
+        } catch (_) {}
+      }
+
+      function applySwing(phase01) {
+        const s = transport.swing / 100;
+        if (s === 0) return phase01;
+        const grid = 8;
+        const cell = phase01 * grid;
+        const base = Math.floor(cell);
+        const frac = cell - base;
+        if (base % 2 === 1) {
+          const shifted = Math.max(0, Math.min(1, frac + s * 0.45));
+          return (base + shifted) / grid;
+        }
+        return phase01;
+      }
+
+      // ============================================================
+      // 5. DOM References & Toast
+      // ============================================================
+      const canvas = document.getElementById('stageCanvas');
+      const ctx = canvas.getContext('2d');
+      const sampleBtn = document.getElementById('sampleBtn');
+      const sampleBtnLabel = document.getElementById('sampleBtnLabel');
+      const samplePopover = document.getElementById('samplePopover');
+      const patternListEl = document.getElementById('patternList');
+      const patternCountMeta = document.getElementById('patternCountMeta');
+      const patternNameInput = document.getElementById('patternNameInput');
+      const dftToggleBtn = document.getElementById('dftToggleBtn');
+      const layerHudEl = document.getElementById('layerHud');
+      const inspectorBarEl = document.getElementById('inspectorBar');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      function setPopoverOpen(open) {
+        popoverOpen = open;
+        samplePopover.classList.toggle('open', open);
+        sampleBtn.classList.toggle('active', open);
+        if (open) renderPatternList();
+      }
+
+      // ============================================================
+      // 6. 14 World-Music Starter Presets & Random Startup Loader
+      // ============================================================
+      function buildStarterPatterns() {
+        const now = Date.now();
+        const mk = (id, name, n, k, voice, color, r, phase = 0, autoPhaseStep = 0) => ({
+          id,
+          name,
+          n,
+          phase: wrapPhase(phase, n),
+          phaseFrac: 0,
+          autoPhaseStep,
+          radius: r,
+          voice,
+          color,
+          muted: false,
+          vertices: euclideanSteps(k, n),
+          ghostVertices: null,
+          ghostUntil: 0,
+          pulseUntil: 0,
+          zIndex: id - 1,
+          dftLane: id,
+        });
+
+        return [
+          {
+            name: 'West Africa 12/8', bpm: 126, swing: 0, activeLayerId: 1, savedAt: now - 14000,
+            layers: [
+              mk(1, 'Standard Bell', 12, 7, 'bell', '#38bdf8', 0.92, 0),
+              mk(2, 'Djembe Cross', 12, 3, 'kick', '#f472b6', 0.72, 0),
+              mk(3, 'Shekere', 12, 4, 'hat', '#34d399', 0.52, 0),
+              mk(4, 'Talk Drum', 12, 5, 'bass', '#fbbf24', 0.35, 2),
+            ],
+          },
+          {
+            name: 'Bembe 12/8', bpm: 118, swing: 5, activeLayerId: 1, savedAt: now - 13000,
+            layers: [
+              mk(1, 'Bell', 12, 7, 'bell', '#38bdf8', 0.94, 0),
+              mk(2, 'Conga Low', 12, 4, 'kick', '#f472b6', 0.74, 0),
+              mk(3, 'Conga Slap', 12, 5, 'snare', '#34d399', 0.54, 1),
+              mk(4, 'Clave Pulse', 12, 3, 'pluck', '#fbbf24', 0.36, 2),
+            ],
+          },
+          {
+            name: 'Gahu (Ewe)', bpm: 122, swing: 0, activeLayerId: 1, savedAt: now - 12000,
+            layers: [
+              mk(1, 'Gankogui', 16, 5, 'bell', '#38bdf8', 0.92, 0),
+              mk(2, 'Sogo', 16, 4, 'kick', '#f472b6', 0.72, 0),
+              mk(3, 'Kagan', 16, 8, 'hat', '#34d399', 0.52, 2),
+              mk(4, 'Kidi', 12, 3, 'pluck', '#fbbf24', 0.36, 1),
+            ],
+          },
+          {
+            name: 'Afrobeat', bpm: 114, swing: 12, activeLayerId: 1, savedAt: now - 11000,
+            layers: [
+              mk(1, 'Kick', 16, 5, 'kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Snare', 16, 3, 'snare', '#fbbf24', 0.74, 4),
+              mk(3, 'Hi-Hat', 16, 11, 'hat', '#a78bfa', 0.56, 0),
+              mk(4, 'Shekere', 16, 7, 'bell', '#34d399', 0.40, 1),
+            ],
+          },
+          {
+            name: 'Son Clave 3-2', bpm: 108, swing: 0, activeLayerId: 1, savedAt: now - 10000,
+            layers: [
+              mk(1, 'Clave', 16, 5, 'bell', '#38bdf8', 0.90, 0),
+              mk(2, 'Tumbao', 8, 3, 'bass', '#f472b6', 0.70, 0),
+              mk(3, 'Cascara', 16, 9, 'hat', '#34d399', 0.52, 1),
+              mk(4, 'Bongos', 12, 4, 'pluck', '#fbbf24', 0.36, 0),
+            ],
+          },
+          {
+            name: 'Rumba Clave 3-2', bpm: 104, swing: 6, activeLayerId: 1, savedAt: now - 9000,
+            layers: [
+              mk(1, 'Rumba Bell', 16, 5, 'bell', '#38bdf8', 0.92, 0),
+              mk(2, 'Low Conga', 16, 4, 'kick', '#f472b6', 0.72, 0),
+              mk(3, 'Palitos', 16, 7, 'snare', '#fbbf24', 0.52, 2),
+              mk(4, 'Quinto', 12, 5, 'pluck', '#34d399', 0.36, 1),
+            ],
+          },
+          {
+            name: 'Bossa Groove', bpm: 130, swing: 15, activeLayerId: 1, savedAt: now - 8000,
+            layers: [
+              mk(1, 'Rimshot', 16, 5, 'snare', '#fbbf24', 0.90, 0),
+              mk(2, 'Surdo', 8, 3, 'kick', '#38bdf8', 0.70, 0),
+              mk(3, 'Shaker', 16, 11, 'hat', '#a78bfa', 0.52, 0),
+              mk(4, 'Guitar', 12, 5, 'pluck', '#34d399', 0.36, 2),
+            ],
+          },
+          {
+            name: 'Cumbia / Tresillo', bpm: 98, swing: 8, activeLayerId: 1, savedAt: now - 7000,
+            layers: [
+              mk(1, 'Tresillo', 8, 3, 'kick', '#38bdf8', 0.90, 0),
+              mk(2, 'Guira', 16, 12, 'hat', '#a78bfa', 0.70, 0),
+              mk(3, 'Conga', 16, 5, 'snare', '#fbbf24', 0.50, 2),
+              mk(4, 'Bell', 12, 4, 'bell', '#34d399', 0.34, 1),
+            ],
+          },
+          {
+            name: 'Aksak 9/8 (2+2+2+3)', bpm: 132, swing: 0, activeLayerId: 1, savedAt: now - 6000,
+            layers: [
+              mk(1, 'Doumbek', 9, 4, 'kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Rim Accent', 9, 5, 'snare', '#f472b6', 0.72, 1),
+              mk(3, 'Zills', 9, 7, 'hat', '#a78bfa', 0.52, 0),
+              mk(4, 'Oud', 9, 3, 'pluck', '#fbbf24', 0.35, 2),
+            ],
+          },
+          {
+            name: 'Baladi / Maqsum', bpm: 112, swing: 6, activeLayerId: 1, savedAt: now - 5000,
+            layers: [
+              mk(1, 'Dum/Tak', 8, 5, 'kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Sagat', 16, 7, 'bell', '#34d399', 0.72, 0),
+              mk(3, 'Riq', 16, 11, 'hat', '#a78bfa', 0.52, 1),
+              mk(4, 'Darbuka', 8, 3, 'snare', '#fb7185', 0.36, 2),
+            ],
+          },
+          {
+            name: 'Rupak Tal 7/8', bpm: 110, swing: 0, activeLayerId: 1, savedAt: now - 4000,
+            layers: [
+              mk(1, 'Tabla', 7, 3, 'kick', '#38bdf8', 0.90, 0),
+              mk(2, 'Manjira', 7, 5, 'bell', '#34d399', 0.68, 0),
+              mk(3, 'Sitar', 7, 4, 'pluck', '#fbbf24', 0.48, 1),
+              mk(4, 'Drone', 14, 2, 'bass', '#a78bfa', 0.32, 0),
+            ],
+          },
+          {
+            name: 'J Dilla Swing', bpm: 88, swing: 28, activeLayerId: 1, savedAt: now - 3000,
+            layers: [
+              mk(1, 'Kick', 16, 5, 'kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Snare', 8, 2, 'snare', '#fbbf24', 0.72, 2),
+              mk(3, 'Hi-Hat', 16, 9, 'hat', '#a78bfa', 0.54, 1),
+              mk(4, 'Sub', 12, 3, 'bass', '#f472b6', 0.36, 1),
+            ],
+          },
+          {
+            name: 'Phase Drift', bpm: 124, swing: 5, activeLayerId: 1, savedAt: now - 2000,
+            layers: [
+              mk(1, 'Pulse', 12, 4, 'kick', '#38bdf8', 0.92, 0, 0),
+              mk(2, 'Steve Bell', 12, 5, 'bell', '#34d399', 0.72, 0, 1),
+              mk(3, 'Drift Pluck', 12, 7, 'pluck', '#f472b6', 0.52, 0, -1),
+              mk(4, 'Cross', 8, 3, 'hat', '#fbbf24', 0.35, 0, 1),
+            ],
+          },
+          {
+            name: 'Default Poly', bpm: 120, swing: 0, activeLayerId: 1, savedAt: now - 1000,
+            layers: [
+              mk(1, 'Kick E(5,16)', 16, 5, 'kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Rim E(3,8)', 8, 3, 'pluck', '#f472b6', 0.68, 0),
+              mk(3, 'Bell E(4,12)', 12, 4, 'bell', '#34d399', 0.48, 0),
+            ],
+          },
+        ];
+      }
+
+      function persistPatterns() {
+        try { localStorage.setItem(PATTERN_STORAGE_KEY, JSON.stringify(savedPatterns)); } catch (_) {}
+      }
+
+      function loadSavedPatternsFromStorage() {
+        let parsed = null;
+        try {
+          const raw = localStorage.getItem(PATTERN_STORAGE_KEY);
+          if (raw) parsed = JSON.parse(raw);
+        } catch (_) {}
+        const starters = buildStarterPatterns();
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          savedPatterns = parsed;
+          const existing = new Set(savedPatterns.map((p) => p.name));
+          let added = false;
+          starters.forEach((s) => {
+            if (!existing.has(s.name)) { savedPatterns.push(s); added = true; }
+          });
+          if (added) persistPatterns();
+        } else {
+          savedPatterns = starters;
+          persistPatterns();
+        }
+      }
+
+      function applyPatternEntry(entry, { recordUndo = true, notify = true, closePop = true } = {}) {
+        if (!entry || !Array.isArray(entry.layers)) return;
+        if (recordUndo && layers.length) pushUndo();
+        layers = JSON.parse(JSON.stringify(entry.layers));
+        let maxId = 0;
+        layers.forEach((l) => { if (typeof l.id === 'number' && l.id > maxId) maxId = l.id; });
+        nextLayerId = maxId + 1;
+        transport.bpm = Math.max(40, Math.min(240, Number(entry.bpm) || 120));
+        transport.swing = Math.max(-30, Math.min(50, Number(entry.swing) || 0));
+        document.getElementById('bpmVal').textContent = transport.bpm;
+        document.getElementById('swingVal').textContent = formatSwingText(transport.swing);
+        activeLayerId = layers.some((l) => l.id === entry.activeLayerId) ? entry.activeLayerId : (layers[0]?.id ?? null);
+        currentPatternName = entry.name || 'Pattern';
+        sampleBtnLabel.textContent = currentPatternName;
+        syncLayerOrderMeta();
+        if (closePop) setPopoverOpen(false);
+        refreshUI();
+        if (notify) showToast(`♪ ${currentPatternName}`);
+      }
+
+      function loadRandomPatternOnStartup() {
+        const pool = savedPatterns.length > 0 ? savedPatterns : buildStarterPatterns();
+        if (!pool.length) return;
+        let lastName = null;
+        try { lastName = localStorage.getItem(LAST_STARTUP_KEY); } catch (_) {}
+        const candidates = (pool.length >= 2 && lastName)
+          ? pool.filter((p) => p.name !== lastName)
+          : pool;
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+        try { localStorage.setItem(LAST_STARTUP_KEY, chosen.name); } catch (_) {}
+        applyPatternEntry(chosen, { recordUndo: false, notify: true, closePop: false });
+      }
+
+      function saveCurrentPattern() {
+        let name = (patternNameInput.value || '').trim();
+        if (!name) {
+          let idx = savedPatterns.length + 1;
+          while (savedPatterns.some((p) => p.name === `Pattern ${idx}`)) idx++;
+          name = `Pattern ${idx}`;
+        }
+        const entry = {
+          name,
+          layers: JSON.parse(JSON.stringify(layers)),
+          bpm: transport.bpm,
+          swing: transport.swing,
+          activeLayerId,
+          savedAt: Date.now(),
+        };
+        const idx = savedPatterns.findIndex((p) => p.name === name);
+        if (idx >= 0) {
+          savedPatterns[idx] = entry;
+          showToast(`「${name}」を上書き保存しました`);
+        } else {
+          savedPatterns.unshift(entry);
+          showToast(`「${name}」を保存しました`);
+        }
+        currentPatternName = name;
+        sampleBtnLabel.textContent = currentPatternName;
+        patternNameInput.value = '';
+        persistPatterns();
+        renderPatternList();
+      }
+
+      function deletePattern(name) {
+        savedPatterns = savedPatterns.filter((p) => p.name !== name);
+        persistPatterns();
+        renderPatternList();
+        showToast(`「${name}」を削除しました`);
+      }
+
+      function renderPatternList() {
+        patternCountMeta.textContent = `${savedPatterns.length}`;
+        patternListEl.innerHTML = '';
+        savedPatterns.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'pattern-row' + (p.name === currentPatternName ? ' current' : '');
+          const count = Array.isArray(p.layers) ? p.layers.length : 0;
+          const bpm = Number(p.bpm) || 120;
+          const swing = Number(p.swing) || 0;
+          row.innerHTML = `
+            <div class="pattern-info">
+              <div class="pattern-name">${p.name}</div>
+              <div class="pattern-sub">${count}レイヤー · ${bpm} BPM · ${formatSwingText(swing)}</div>
+            </div>
+            <button class="pattern-load-btn" data-action="load">読込</button>
+            <button class="pattern-del-btn" data-action="del" title="削除">×</button>
+          `;
+          row.addEventListener('click', (e) => {
+            if (e.target.dataset.action === 'del') {
+              e.stopPropagation();
+              deletePattern(p.name);
+              return;
+            }
+            applyPatternEntry(p);
+          });
+          patternListEl.appendChild(row);
+        });
+      }
+
+      // ============================================================
+      // 7. Top-Left HUD & Bottom 1-Row Inspector Bar
+      // ============================================================
+      function flashDftLane(layerId) {
+        view.flashDftLayerId = layerId;
+        view.flashDftUntil = performance.now() + 900;
+      }
+
+      function applyLayerOrder(newOrderIds, highlightId = null) {
+        layers = newOrderIds.map((id) => layers.find((l) => l.id === id)).filter(Boolean);
+        syncLayerOrderMeta();
+        renderLayerHUD({ flashId: highlightId });
+        flashDftLane(highlightId);
+      }
+
+      function renderLayerHUD({ flashId = null } = {}) {
+        layerHudEl.innerHTML = '';
+        layers.forEach((layer) => {
+          const chip = document.createElement('div');
+          chip.className = 'hud-chip' +
+            (layer.id === activeLayerId ? ' active' : '') +
+            (layer.id === flashId ? ' flash' : '') +
+            (layer.muted ? ' is-muted' : '');
+          chip.dataset.id = layer.id;
+          chip.style.setProperty('--chip-color', layer.color);
+          const phaseTxt = layer.phase > 0 ? ` +${layer.phase}` : '';
+          const autoBadge = layer.autoPhaseStep !== 0
+            ? `<span class="hud-badge">↻${layer.autoPhaseStep > 0 ? '+' : ''}${layer.autoPhaseStep}</span>`
+            : '';
+          chip.innerHTML = `
+            <span class="hud-handle" title="ドラッグで順序入替">⋮⋮</span>
+            <span class="hud-dot" style="background:${layer.color}"></span>
+            <span class="hud-name">${layer.name}</span>
+            <span class="hud-meta">(${layer.vertices.length}/${layer.n}${phaseTxt})</span>
+            ${autoBadge}
+            <button class="hud-mute-btn ${layer.muted ? 'muted' : ''}" data-action="mute" title="ミュート">M</button>
+          `;
+
+          const muteBtn = chip.querySelector('.hud-mute-btn');
+          muteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          muteBtn.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
+          muteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            layer.muted = !layer.muted;
+            refreshUI();
+          });
+
+          // Handle reorder drag
+          const handle = chip.querySelector('.hud-handle');
+          let pressTimer = null, dragging = false, startY = 0;
+          handle.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            safeSetPointerCapture(handle, e.pointerId);
+            startY = e.clientY;
+            pressTimer = setTimeout(() => {
+              dragging = true;
+              chip.classList.add('dragging');
+              safeVibrate(15);
+            }, 140);
+          });
+          handle.addEventListener('pointermove', (e) => {
+            if (!dragging) {
+              if (Math.abs(e.clientY - startY) > 10) clearTimeout(pressTimer);
+              return;
+            }
+            const siblings = [...layerHudEl.querySelectorAll('.hud-chip')];
+            const over = siblings.find((el) => {
+              const r = el.getBoundingClientRect();
+              return e.clientY >= r.top && e.clientY <= r.bottom;
+            });
+            if (over && over !== chip) {
+              const r = over.getBoundingClientRect();
+              layerHudEl.insertBefore(chip, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+            }
+          });
+          const endDrag = () => {
+            clearTimeout(pressTimer);
+            if (!dragging) return;
+            dragging = false;
+            chip.classList.remove('dragging');
+            const newIds = [...layerHudEl.querySelectorAll('.hud-chip')].map((el) => Number(el.dataset.id));
+            applyLayerOrder(newIds, layer.id);
+          };
+          handle.addEventListener('pointerup', endDrag);
+          handle.addEventListener('pointercancel', endDrag);
+
+          // Select / pulse
+          let lastTap = 0;
+          chip.addEventListener('pointerdown', (e) => e.stopPropagation());
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (e.target.closest('.hud-handle') || e.target.closest('.hud-mute-btn')) return;
+            const now = performance.now();
+            activeLayerId = layer.id;
+            if (now - lastTap <= DOUBLE_TAP_MS) {
+              lastTap = 0;
+              layer.pulseUntil = now + 450;
+            } else {
+              lastTap = now;
+            }
+            refreshUI();
+          });
+
+          layerHudEl.appendChild(chip);
+        });
+
+        const addChip = document.createElement('button');
+        addChip.className = 'hud-add-chip';
+        addChip.textContent = '＋ レイヤー';
+        addChip.addEventListener('pointerdown', (e) => e.stopPropagation());
+        addChip.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pushUndo();
+          const nl = makeLayer({ n: 12, k: 4, radius: Math.max(0.32, 0.88 - layers.length * 0.1) });
+          layers.push(nl);
+          activeLayerId = nl.id;
+          syncLayerOrderMeta();
+          refreshUI();
+          showToast(`${nl.name} を追加`);
+        });
+        layerHudEl.appendChild(addChip);
+      }
+
+      function renderInspectorBar() {
+        const layer = getActiveLayer();
+        if (!layer) {
+          inspectorBarEl.classList.remove('open');
+          return;
+        }
+        inspectorBarEl.classList.add('open');
+        const autoTxt = layer.autoPhaseStep === 0 ? '0' : `${layer.autoPhaseStep > 0 ? '+' : ''}${layer.autoPhaseStep}`;
+        const canDelete = layers.length > 1;
+        inspectorBarEl.innerHTML = `
+          <div class="insp-item">
+            <span class="hud-dot" style="background:${layer.color}"></span>
+            <span class="insp-lbl">k</span>
+            <div class="insp-step">
+              <button id="iKMinus">−</button>
+              <span class="insp-val">${layer.vertices.length}</span>
+              <button id="iKPlus">+</button>
+            </div>
+          </div>
+          <div class="insp-item">
+            <span class="insp-lbl">n</span>
+            <div class="insp-step">
+              <button id="iNMinus">−</button>
+              <span class="insp-val">${layer.n}</span>
+              <button id="iNPlus">+</button>
+            </div>
+          </div>
+          <div class="insp-item">
+            <span class="insp-lbl">位相</span>
+            <div class="insp-step">
+              <button id="iPMinus">−</button>
+              <span class="insp-val">${layer.phase}</span>
+              <button id="iPPlus">+</button>
+            </div>
+          </div>
+          <div class="insp-item">
+            <span class="insp-lbl">↻Auto</span>
+            <div class="insp-step">
+              <button id="iAMinus">−</button>
+              <span class="insp-val">${autoTxt}</span>
+              <button id="iAPlus">+</button>
+            </div>
+          </div>
+          <div class="insp-item">
+            <select class="insp-select" id="iVoice">
+              ${VOICES.map((v) => `<option value="${v}" ${v === layer.voice ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+          </div>
+          <div class="insp-item">
+            <span class="insp-lbl">R</span>
+            <input class="insp-range" type="range" id="iRadius" min="0.28" max="1.05" step="0.02" value="${layer.radius}" />
+          </div>
+          <div class="insp-item" style="gap:4px;">
+            <button class="insp-icon-btn ${layer.muted ? 'muted' : ''}" id="iMute" title="ミュート">M</button>
+            <button class="insp-icon-btn danger" id="iDelete" title="削除" ${canDelete ? '' : 'disabled'}>×</button>
+            <button class="insp-icon-btn" id="iUndo" title="元に戻す (Ctrl+Z)">↩</button>
+          </div>
+        `;
+
+        const triggerGhost = () => {
+          layer.ghostVertices = getEffectiveVertices(layer);
+          layer.ghostUntil = performance.now() + 900;
+        };
+
+        document.getElementById('iNMinus').onclick = () => {
+          pushUndo();
+          layer.n = Math.max(3, layer.n - 1);
+          layer.phase = wrapPhase(layer.phase, layer.n);
+          refreshUI();
+        };
+        document.getElementById('iNPlus').onclick = () => {
+          pushUndo();
+          layer.n = Math.min(24, layer.n + 1);
+          layer.phase = wrapPhase(layer.phase, layer.n);
+          refreshUI();
+        };
+        document.getElementById('iKMinus').onclick = () => {
+          pushUndo(); triggerGhost();
+          layer.vertices = euclideanSteps(Math.max(0, layer.vertices.length - 1), layer.n);
+          refreshUI();
+        };
+        document.getElementById('iKPlus').onclick = () => {
+          pushUndo(); triggerGhost();
+          layer.vertices = euclideanSteps(Math.min(layer.n, layer.vertices.length + 1), layer.n);
+          refreshUI();
+        };
+        document.getElementById('iPMinus').onclick = () => {
+          pushUndo(); triggerGhost();
+          layer.phase = wrapPhase(layer.phase - 1, layer.n);
+          refreshUI();
+        };
+        document.getElementById('iPPlus').onclick = () => {
+          pushUndo(); triggerGhost();
+          layer.phase = wrapPhase(layer.phase + 1, layer.n);
+          refreshUI();
+        };
+        document.getElementById('iAMinus').onclick = () => {
+          layer.autoPhaseStep = Math.max(-6, layer.autoPhaseStep - 1);
+          refreshUI();
+        };
+        document.getElementById('iAPlus').onclick = () => {
+          layer.autoPhaseStep = Math.min(6, layer.autoPhaseStep + 1);
+          refreshUI();
+        };
+        document.getElementById('iVoice').onchange = (e) => {
+          layer.voice = e.target.value;
+          ensureAudio();
+          playVoice(layer.voice, 0.9);
+        };
+        document.getElementById('iRadius').oninput = (e) => {
+          layer.radius = parseFloat(e.target.value);
+        };
+        document.getElementById('iMute').onclick = () => {
+          layer.muted = !layer.muted;
+          refreshUI();
+        };
+        document.getElementById('iDelete').onclick = () => {
+          if (layers.length <= 1) return;
+          pushUndo();
+          layers = layers.filter((l) => l.id !== layer.id);
+          activeLayerId = layers[0]?.id ?? null;
+          syncLayerOrderMeta();
+          refreshUI();
+        };
+        document.getElementById('iUndo').onclick = undo;
+      }
+
+      function refreshUI() {
+        renderLayerHUD();
+        renderInspectorBar();
+      }
+
+      // ============================================================
+      // 8. Canvas Geometry & Hit Testing
+      // ============================================================
+      function getStageGeom() {
+        const w = canvas.clientWidth || window.innerWidth;
+        const h = canvas.clientHeight || window.innerHeight;
+        return {
+          w,
+          h,
+          cx: w / 2,
+          cy: h / 2 - (inspectorBarEl.classList.contains('open') ? 16 : 0),
+          baseR: Math.min(w, h) * 0.39 * view.zoom,
+        };
+      }
+
+      function angleToXY(cx, cy, r, angle01) {
+        const rad = angle01 * Math.PI * 2 - Math.PI / 2;
+        return { x: cx + Math.cos(rad) * r, y: cy + Math.sin(rad) * r };
+      }
+
+      function xyToAngle01(cx, cy, x, y) {
+        return norm01((Math.atan2(y - cy, x - cx) + Math.PI / 2) / (Math.PI * 2));
+      }
+
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function pointInPolygon(px, py, pts) {
+        let inside = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+          if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi)) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      function hitTest(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const { cx, cy, baseR } = getStageGeom();
+
+        for (let i = layers.length - 1; i >= 0; i--) {
+          const layer = layers[i];
+          const r = baseR * layer.radius;
+          const eff = getEffectiveVertices(layer);
+          for (let v = 0; v < eff.length; v++) {
+            const pt = angleToXY(cx, cy, r, eff[v]);
+            if (Math.hypot(x - pt.x, y - pt.y) <= 18) {
+              return { type: 'vertex', layerId: layer.id, vertexIndex: v };
+            }
+          }
+        }
+
+        const rimLayer = pickRimCandidate(x, y, cx, cy, baseR, layers, activeLayerId, 13);
+        if (rimLayer) {
+          return { type: 'rim', layerId: rimLayer.id, angle01: xyToAngle01(cx, cy, x, y) };
+        }
+
+        for (let i = layers.length - 1; i >= 0; i--) {
+          const layer = layers[i];
+          const r = baseR * layer.radius;
+          const pts = getEffectiveVertices(layer).map((a) => angleToXY(cx, cy, r, a));
+          if (pts.length >= 2) {
+            for (let v = 0; v < pts.length; v++) {
+              if (distToSegment(x, y, pts[v].x, pts[v].y, pts[(v + 1) % pts.length].x, pts[(v + 1) % pts.length].y) <= 12) {
+                return { type: 'shape', layerId: layer.id };
+              }
+            }
+          }
+          if (pts.length >= 3 && pointInPolygon(x, y, pts)) {
+            return { type: 'shape', layerId: layer.id };
+          }
+        }
+        return { type: 'empty' };
+      }
+
+      // ============================================================
+      // 9. Unified Pointer & Gesture State Machine
+      // ============================================================
+      const pointers = new Map();
+      const tapMemory = { time: 0, x: 0, y: 0, type: 'empty', layerId: null, vertexIndex: -1 };
+      let dragState = null;
+      let twoFingerStart = null;
+      let multiTouchSeen = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (popoverOpen) setPopoverOpen(false);
+        ensureAudio();
+        safeSetPointerCapture(canvas, e.pointerId);
+        pointers.set(e.pointerId, { startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, moved: false });
+
+        if (pointers.size === 1) {
+          multiTouchSeen = false;
+          const hit = hitTest(e.clientX, e.clientY);
+          if (hit.type === 'vertex') {
+            const layer = layers.find((l) => l.id === hit.layerId);
+            if (layer) {
+              dragState = {
+                layerId: hit.layerId,
+                vertexIndex: hit.vertexIndex,
+                intent: 'move',
+                canDeleteVertex: layer.vertices.length > 2,
+                canAddVertex: layer.vertices.length < layer.n,
+                angle01: layer.vertices[hit.vertexIndex],
+              };
+            }
+          }
+        } else if (pointers.size === 2) {
+          multiTouchSeen = true;
+          dragState = null;
+          const [p1, p2] = [...pointers.values()];
+          const layer = getActiveLayer() || layers[0];
+          twoFingerStart = {
+            dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+            angle: Math.atan2(p2.y - p1.y, p2.x - p1.x),
+            zoom: view.zoom,
+            phase: layer ? layer.phase : 0,
+            layerId: layer ? layer.id : null,
+          };
+          if (layer) {
+            layer.ghostVertices = getEffectiveVertices(layer);
+            layer.ghostUntil = performance.now() + 1000;
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = pointers.get(e.pointerId);
+        if (!p) return;
+        p.x = e.clientX;
+        p.y = e.clientY;
+        if (Math.hypot(p.x - p.startX, p.y - p.startY) > MOVE_SLOP_PX) p.moved = true;
+
+        if (pointers.size === 2 && twoFingerStart) {
+          const [p1, p2] = [...pointers.values()];
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+          view.zoom = Math.max(0.7, Math.min(2.0, twoFingerStart.zoom * (dist / Math.max(twoFingerStart.dist, 1))));
+          const layer = layers.find((l) => l.id === twoFingerStart.layerId);
+          if (layer) {
+            const delta01 = (angle - twoFingerStart.angle) / (Math.PI * 2);
+            layer.phase = wrapPhase(twoFingerStart.phase + Math.round(delta01 * layer.n), layer.n);
+            layer.phaseFrac = 0;
+          }
+          return;
+        }
+
+        if (dragState && p.moved) {
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const { cx, cy, baseR } = getStageGeom();
+          const layer = layers.find((l) => l.id === dragState.layerId);
+          if (!layer) return;
+          const ringR = baseR * layer.radius;
+          const dist = Math.hypot(x - cx, y - cy);
+          updateVertexDragIntent(dragState, dist, ringR);
+          const rawA = norm01(xyToAngle01(cx, cy, x, y) - (layer.phase / layer.n + layer.phaseFrac));
+          dragState.angle01 = view.snap ? norm01(Math.round(rawA * layer.n) / layer.n) : rawA;
+          if (dragState.intent === 'move') layer.vertices[dragState.vertexIndex] = dragState.angle01;
+        }
+      });
+
+      function onPointerFinish(e) {
+        const p = pointers.get(e.pointerId);
+        pointers.delete(e.pointerId);
+        if (!p) return;
+
+        if (pointers.size < 2 && twoFingerStart) {
+          twoFingerStart = null;
+          refreshUI();
+        }
+
+        if (dragState && p.moved && !multiTouchSeen) {
+          const layer = layers.find((l) => l.id === dragState.layerId);
+          if (layer) {
+            if (dragState.intent === 'delete' && layer.vertices.length > 2) {
+              pushUndo();
+              layer.vertices.splice(dragState.vertexIndex, 1);
+              safeVibrate(18);
+            } else if (dragState.intent === 'add' && layer.vertices.length < layer.n) {
+              if (!layer.vertices.some((v) => angularDist01(v, dragState.angle01) < 0.45 / layer.n)) {
+                pushUndo();
+                layer.vertices.push(dragState.angle01);
+              }
+            }
+            layer.vertices.sort((a, b) => a - b);
+          }
+          dragState = null;
+          refreshUI();
+          return;
+        }
+        dragState = null;
+
+        if (multiTouchSeen || p.moved) return;
+
+        const now = performance.now();
+        const hit = hitTest(p.x, p.y);
+        const sameTarget =
+          hit.type === tapMemory.type &&
+          hit.layerId === tapMemory.layerId &&
+          (hit.type !== 'vertex' || hit.vertexIndex === tapMemory.vertexIndex);
+        const isDouble = (now - tapMemory.time <= DOUBLE_TAP_MS) &&
+          (Math.hypot(p.x - tapMemory.x, p.y - tapMemory.y) <= DOUBLE_TAP_DIST) &&
+          sameTarget;
+
+        if (hit.type === 'vertex') {
+          if (isDouble) {
+            const layer = layers.find((l) => l.id === hit.layerId);
+            if (layer && layer.vertices.length > 2) {
+              pushUndo();
+              layer.vertices.splice(hit.vertexIndex, 1);
+              refreshUI();
+            }
+            tapMemory.time = 0;
+            return;
+          }
+          activeLayerId = hit.layerId;
+          refreshUI();
+        } else if (hit.type === 'rim') {
+          const layer = layers.find((l) => l.id === hit.layerId);
+          if (layer && layer.vertices.length < layer.n) {
+            const rel = norm01(hit.angle01 - (layer.phase / layer.n + layer.phaseFrac));
+            const candidate = view.snap ? norm01(Math.round(rel * layer.n) / layer.n) : rel;
+            const minGap = view.snap ? 0.45 / layer.n : 0.025;
+            activeLayerId = layer.id;
+            if (!layer.vertices.some((v) => angularDist01(v, candidate) < minGap)) {
+              pushUndo();
+              layer.vertices.push(candidate);
+              layer.vertices.sort((a, b) => a - b);
+              playVoice(layer.voice, 0.72);
+            }
+            refreshUI();
+          }
+          tapMemory.time = 0;
+          return;
+        } else if (hit.type === 'shape') {
+          const layer = layers.find((l) => l.id === hit.layerId);
+          activeLayerId = hit.layerId;
+          if (isDouble && layer) layer.pulseUntil = now + 480;
+          refreshUI();
+        } else {
+          // Empty background tap deselects layer & hides bottom inspector bar
+          activeLayerId = null;
+          refreshUI();
+          tapMemory.time = 0;
+          return;
+        }
+
+        tapMemory.time = now;
+        tapMemory.x = p.x;
+        tapMemory.y = p.y;
+        tapMemory.type = hit.type;
+        tapMemory.layerId = hit.layerId;
+        tapMemory.vertexIndex = hit.vertexIndex ?? -1;
+      }
+
+      canvas.addEventListener('pointerup', onPointerFinish);
+      canvas.addEventListener('pointercancel', (e) => {
+        pointers.delete(e.pointerId);
+        dragState = null;
+        if (pointers.size < 2) twoFingerStart = null;
+      });
+      canvas.addEventListener('dblclick', (e) => e.preventDefault());
+
+      // ============================================================
+      // 10. Top Bar & Popover Controls
+      // ============================================================
+      inspectorBarEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+      inspectorBarEl.addEventListener('click', (e) => e.stopPropagation());
+      samplePopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+      samplePopover.addEventListener('click', (e) => e.stopPropagation());
+
+      sampleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPopoverOpen(!popoverOpen);
+      });
+      document.getElementById('closePopoverBtn').addEventListener('click', () => setPopoverOpen(false));
+      document.getElementById('savePatternBtn').addEventListener('click', saveCurrentPattern);
+      patternNameInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); saveCurrentPattern(); }
+      });
+
+      document.getElementById('playBtn').addEventListener('click', (e) => {
+        ensureAudio();
+        transport.playing = !transport.playing;
+        if (transport.playing) {
+          transport.startTime = performance.now();
+          transport.lastCycle = 0;
+          e.currentTarget.textContent = '■ STOP';
+          e.currentTarget.classList.add('playing');
+        } else {
+          e.currentTarget.textContent = '▶ PLAY';
+          e.currentTarget.classList.remove('playing');
+        }
+      });
+
+      document.getElementById('bpmMinus').onclick = () => {
+        transport.bpm = Math.max(40, transport.bpm - 5);
+        document.getElementById('bpmVal').textContent = transport.bpm;
+      };
+      document.getElementById('bpmPlus').onclick = () => {
+        transport.bpm = Math.min(240, transport.bpm + 5);
+        document.getElementById('bpmVal').textContent = transport.bpm;
+      };
+      document.getElementById('swingMinus').onclick = () => {
+        transport.swing = Math.max(-30, transport.swing - 5);
+        document.getElementById('swingVal').textContent = formatSwingText(transport.swing);
+      };
+      document.getElementById('swingPlus').onclick = () => {
+        transport.swing = Math.min(50, transport.swing + 5);
+        document.getElementById('swingVal').textContent = formatSwingText(transport.swing);
+      };
+
+      dftToggleBtn.addEventListener('click', () => {
+        view.showDFT = !view.showDFT;
+        dftToggleBtn.classList.toggle('active', view.showDFT);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        } else if (e.key === 'Escape' && popoverOpen) {
+          setPopoverOpen(false);
+        }
+      });
+
+      // ============================================================
+      // 11. Render Loop + Auto-Phase + LCM DFT Waterfall
+      // ============================================================
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth || window.innerWidth;
+        const h = canvas.clientHeight || window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function tick() {
+        const now = performance.now();
+        const { w, h, cx, cy, baseR } = getStageGeom();
+        const prevP = transport.phase01;
+
+        if (transport.playing) {
+          const cycleMs = (60 / transport.bpm) * 4 * 1000;
+          const elapsed = now - transport.startTime;
+          const cycleIdx = Math.floor(elapsed / cycleMs);
+          transport.phase01 = (elapsed % cycleMs) / cycleMs;
+
+          if (cycleIdx > transport.lastCycle) {
+            transport.lastCycle = cycleIdx;
+            let changed = false;
+            layers.forEach((layer) => {
+              if (!layer.muted && layer.autoPhaseStep !== 0) {
+                layer.ghostVertices = getEffectiveVertices(layer);
+                layer.ghostUntil = now + 900;
+                layer.phase = wrapPhase(layer.phase + layer.autoPhaseStep, layer.n);
+                changed = true;
+              }
+            });
+            if (changed) refreshUI();
+          }
+
+          const sPrev = applySwing(prevP);
+          const sCurr = applySwing(transport.phase01);
+          layers.forEach((layer) => {
+            if (layer.muted) return;
+            for (const a of getEffectiveVertices(layer)) {
+              const crossed = sCurr >= sPrev ? (a >= sPrev && a < sCurr) : (a >= sPrev || a < sCurr);
+              if (crossed) {
+                layer.pulseUntil = now + 150;
+                playVoice(layer.voice, layer.id === activeLayerId ? 1 : 0.78);
+              }
+            }
+          });
+        }
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background guide rings
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        for (const scale of [0.33, 0.66, 1.0]) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR * scale, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const swungPhase = applySwing(transport.phase01);
+
+        // Draw layers
+        layers.forEach((layer) => {
+          const r = baseR * layer.radius;
+          const isActive = layer.id === activeLayerId;
+          const pulsing = now < layer.pulseUntil;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = isActive ? hexToRgba(layer.color, 0.42) : 'rgba(255,255,255,0.11)';
+          ctx.lineWidth = isActive ? 1.8 : 1;
+          ctx.stroke();
+
+          // Step ticks
+          for (let i = 0; i < layer.n; i++) {
+            const p1 = angleToXY(cx, cy, r - 4, i / layer.n);
+            const p2 = angleToXY(cx, cy, r + 4, i / layer.n);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          // Fading ghost outline
+          if (layer.ghostVertices && now < layer.ghostUntil) {
+            const gPts = layer.ghostVertices.map((a) => angleToXY(cx, cy, r, a));
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = hexToRgba(layer.color, 0.45);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            gPts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+            if (gPts.length >= 3) ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const pts = getEffectiveVertices(layer).map((a) => angleToXY(cx, cy, r, a));
+          ctx.save();
+          ctx.globalAlpha = layer.muted ? 0.25 : isActive ? 0.98 : 0.74;
+          if (pts.length >= 2) {
+            ctx.beginPath();
+            pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+            if (pts.length >= 3) ctx.closePath();
+            ctx.fillStyle = hexToRgba(layer.color, isActive ? 0.16 : 0.08);
+            ctx.fill();
+            ctx.strokeStyle = layer.color;
+            ctx.lineWidth = pulsing ? 4.2 : isActive ? 2.6 : 1.7;
+            ctx.stroke();
+          }
+          pts.forEach((pt) => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, isActive ? 7.5 : 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = layer.color;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#080b10';
+            ctx.stroke();
+          });
+          ctx.restore();
+        });
+
+        // Playhead
+        if (transport.playing) {
+          const end = angleToXY(cx, cy, baseR * 1.07, swungPhase);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(end.x, end.y);
+          ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // Drag hysteresis visual guide
+        if (dragState) {
+          const layer = layers.find((l) => l.id === dragState.layerId);
+          if (layer) {
+            const ringR = baseR * layer.radius;
+            if (dragState.intent === 'delete') {
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(cx, cy, ringR * DRAG_HYSTERESIS.deleteEnterRatio, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
+              ctx.fill();
+              ctx.setLineDash([5, 4]);
+              ctx.strokeStyle = '#f43f5e';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.fillStyle = '#fecdd3';
+              ctx.font = 'bold 16px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('×', cx, cy);
+              ctx.restore();
+            } else if (dragState.intent === 'add') {
+              const addPt = angleToXY(cx, cy, ringR, norm01(dragState.angle01 + layer.phase / layer.n + layer.phaseFrac));
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(cx, cy, ringR + DRAG_HYSTERESIS.addEnterOffset, 0, Math.PI * 2);
+              ctx.setLineDash([5, 5]);
+              ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.arc(addPt.x, addPt.y, 9, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(52, 211, 153, 0.85)';
+              ctx.fill();
+              ctx.fillStyle = '#052e16';
+              ctx.font = 'bold 13px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('+', addPt.x, addPt.y + 0.5);
+              ctx.restore();
+            }
+          }
+        }
+
+        // LCM DFT Waterfall Panel (top-right, clear of bottom inspector & top-left HUD)
+        if (view.showDFT) {
+          if (now - view.lastDftSampleAt > 120) {
+            view.lastDftSampleAt = now;
+            const snap = new Map();
+            layers.forEach((l) => snap.set(l.id, computeHarmonics(l)));
+            view.dftHistory.push(snap);
+            if (view.dftHistory.length > 24) view.dftHistory.shift();
+          }
+
+          const pad = 10;
+          const inspOpen = inspectorBarEl.classList.contains('open');
+          const bottomClear = inspOpen ? (w <= 720 ? 96 : 68) : 14;
+          const panelW = Math.min(320, Math.max(190, w - 20));
+          const headerH = 22;
+          const mixH = 28;
+          const maxBodyH = Math.min(h * 0.34, 210);
+          const laneH = Math.max(18, Math.min(26, Math.floor((maxBodyH - mixH - 6) / Math.max(layers.length, 1))));
+          const bodyH = Math.min(maxBodyH, mixH + layers.length * laneH + 6);
+          const px = w - panelW - pad;
+          const py = Math.max(pad, h - (bodyH + headerH) - bottomClear);
+          const rawLcm = computeCycleLcm(layers);
+          const drawTicks = Math.min(64, Math.max(4, rawLcm));
+          const gridX = px + 60;
+          const gridW = Math.max(80, panelW - 68);
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(10, 14, 22, 0.88)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          drawRoundRect(ctx, px, py, panelW, headerH + bodyH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 10px sans-serif';
+          const lcmLabel = rawLcm > 64 ? `${rawLcm} (64分割)` : `${rawLcm}`;
+          ctx.fillText(`LCM: ${lcmLabel} · DFT 合成スペクトル`, px + 10, py + 14);
+
+          ctx.beginPath();
+          ctx.rect(px + 2, py + headerH, panelW - 4, bodyH - 2);
+          ctx.clip();
+
+          for (let t = 0; t <= drawTicks; t++) {
+            const gx = gridX + (t / drawTicks) * gridW;
+            const isMajor = (drawTicks % 4 === 0 && t % (drawTicks / 4) === 0) || t === 0 || t === drawTicks;
+            ctx.beginPath();
+            ctx.moveTo(gx, py + headerH + 1);
+            ctx.lineTo(gx, py + headerH + bodyH - 2);
+            ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.045)';
+            ctx.lineWidth = isMajor ? 1 : 0.7;
+            ctx.stroke();
+          }
+
+          // Top MIX lane
+          const mixY = py + headerH + 2;
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          ctx.fillRect(px + 4, mixY, panelW - 8, mixH - 2);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.fillText('MIX', px + 10, mixY + 11);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '8px sans-serif';
+          ctx.fillText('合成強度', px + 10, mixY + 21);
+
+          const activeLayers = layers.filter((l) => !l.muted);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          activeLayers.forEach((layer) => {
+            const eff = getEffectiveVertices(layer);
+            const strength = layer.id === activeLayerId ? 0.82 : 0.58;
+            const barH = Math.max(4, (mixH - 8) * (0.45 + 0.55 * (eff.length / Math.max(1, layer.n))));
+            eff.forEach((a) => {
+              const vx = gridX + a * gridW;
+              ctx.fillStyle = hexToRgba(layer.color, strength * 0.55);
+              ctx.fillRect(vx - 1.5, mixY + mixH - 4 - barH, 3, barH);
+            });
+          });
+          if (activeLayers.length) {
+            ctx.beginPath();
+            for (let s = 0; s <= 48; s++) {
+              const t01 = s / 48;
+              let energy = 0;
+              activeLayers.forEach((layer) => {
+                const mags = computeHarmonics(layer);
+                for (let m = 0; m < 6; m++) energy += mags[m] * (0.5 + 0.5 * Math.cos(2 * Math.PI * (m + 1) * t01));
+              });
+              const norm = Math.min(1, energy / (activeLayers.length * 2.4));
+              const wx = gridX + t01 * gridW;
+              const wy = mixY + mixH - 4 - norm * (mixH - 8);
+              if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+            }
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Individual layer lanes
+          layers.forEach((layer, idx) => {
+            const ly = mixY + mixH + idx * laneH;
+            const isActive = layer.id === activeLayerId;
+            const isFlashing = layer.id === view.flashDftLayerId && now < view.flashDftUntil;
+
+            if (isFlashing) {
+              ctx.fillStyle = hexToRgba(layer.color, 0.28);
+              ctx.fillRect(px + 2, ly, panelW - 4, laneH - 1);
+            } else if (isActive) {
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.09)';
+              ctx.fillRect(px + 2, ly, panelW - 4, laneH - 1);
+            }
+
+            ctx.fillStyle = layer.muted ? '#64748b' : layer.color;
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText(`#${layer.dftLane}`, px + 7, ly + laneH * 0.45);
+            ctx.fillStyle = layer.muted ? '#475569' : '#cbd5e1';
+            ctx.font = '8px sans-serif';
+            ctx.fillText(`${layer.name.slice(0, 7)} /${layer.n}`, px + 7, ly + laneH * 0.84);
+
+            const recent = view.dftHistory.slice(-8);
+            recent.forEach((snap, hIdx) => {
+              const mags = snap.get(layer.id);
+              if (!mags) return;
+              const alpha = ((hIdx + 1) / recent.length) * (layer.muted ? 0.06 : 0.16);
+              const bw = gridW / 6;
+              ctx.fillStyle = hexToRgba(layer.color, alpha);
+              for (let m = 0; m < 6; m++) {
+                const bh = Math.max(1, mags[m] * (laneH - 6));
+                ctx.fillRect(gridX + m * bw + 1, ly + laneH - 3 - bh, Math.max(2, bw - 3), bh);
+              }
+            });
+
+            getEffectiveVertices(layer).forEach((a) => {
+              const vx = gridX + a * gridW;
+              ctx.save();
+              ctx.globalAlpha = layer.muted ? 0.25 : (isActive ? 1.0 : 0.86);
+              ctx.fillStyle = layer.color;
+              const tw = isActive ? 3.5 : 2.6;
+              ctx.fillRect(vx - tw / 2, ly + 2.5, tw, laneH - 5);
+              ctx.restore();
+            });
+
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.fillRect(px + 4, ly + laneH - 1, panelW - 8, 1);
+          });
+
+          if (transport.playing) {
+            const phX = gridX + swungPhase * gridW;
+            ctx.beginPath();
+            ctx.moveTo(phX, py + headerH + 1);
+            ctx.lineTo(phX, py + headerH + bodyH - 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      loadSavedPatternsFromStorage();
+      loadRandomPatternOnStartup();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
