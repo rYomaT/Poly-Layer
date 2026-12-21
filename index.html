@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Rhythmic Geometry Atlas</title>
+  <title>Poly-Layer</title>
   <style>
     :root {
       --bg: #080b10;
@@ -32,7 +32,7 @@
       overflow: hidden;
       background: radial-gradient(circle at 50% 48%, #101724 0%, var(--bg) 72%);
       color: var(--text);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     /* Ultra-slim Non-scrolling Top Bar */
@@ -48,7 +48,7 @@
       justify-content: center;
       gap: clamp(4px, 1.5vw, 10px);
       padding: 0 clamp(4px, 1.6vw, 10px);
-      background: rgba(10, 14, 22, 0.88);
+      background: rgba(10, 14, 22, 0.9);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       flex-wrap: nowrap;
@@ -61,7 +61,7 @@
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.06);
       color: var(--text);
-      font-size: clamp(10px, 2.5vw, 12px);
+      font-size: clamp(10px, 2.4vw, 12px);
       font-weight: 650;
       padding: 0 clamp(7px, 2vw, 12px);
       display: inline-flex;
@@ -72,7 +72,7 @@
       flex-shrink: 0;
       transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
-    .tb-btn:hover { background: rgba(255, 255, 255, 0.11); }
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.12); }
     .tb-btn.play.playing {
       background: rgba(52, 211, 153, 0.22);
       border-color: rgba(52, 211, 153, 0.8);
@@ -85,7 +85,7 @@
     }
 
     .tb-sample-btn {
-      max-width: clamp(92px, 26vw, 190px);
+      max-width: clamp(92px, 27vw, 195px);
       min-width: 0;
       flex-shrink: 1;
       overflow: hidden;
@@ -136,7 +136,7 @@
     .tb-stepper span {
       padding: 0 3px;
       font-variant-numeric: tabular-nums;
-      min-width: clamp(28px, 6.8vw, 40px);
+      min-width: clamp(26px, 6.4vw, 38px);
       text-align: center;
       font-weight: 600;
     }
@@ -424,7 +424,7 @@
       border-style: solid;
     }
 
-    /* Bottom Floating 1-Row Inspector Bar */
+    /* Bottom Floating Inspector Bar */
     .inspector-bar {
       position: fixed;
       left: 50%;
@@ -621,8 +621,8 @@
 </head>
 <body>
   <header class="topbar" id="topbar">
-    <button class="tb-btn play" id="playBtn">▶ PLAY</button>
-    <button class="tb-btn tb-sample-btn" id="sampleBtn" title="Choose a pattern / sample">
+    <button class="tb-btn play" id="playBtn" aria-label="Play or Stop">▶ PLAY</button>
+    <button class="tb-btn tb-sample-btn" id="sampleBtn" title="Select Pattern or Sample" aria-label="Select Pattern or Sample">
       <span>♪</span>
       <span class="tb-sample-label" id="sampleBtnLabel">Sample</span>
       <span style="font-size:9px;color:var(--muted);">▾</span>
@@ -630,32 +630,32 @@
     <div class="tb-group" title="BPM">
       <span class="tb-label">BPM</span>
       <div class="tb-stepper">
-        <button id="bpmMinus">−</button>
+        <button id="bpmMinus" aria-label="Decrease BPM">−</button>
         <span id="bpmVal">120</span>
-        <button id="bpmPlus">+</button>
+        <button id="bpmPlus" aria-label="Increase BPM">+</button>
       </div>
     </div>
-    <div class="tb-group" title="SWING">
+    <div class="tb-group" title="Swing">
       <span class="tb-label">SWING</span>
       <div class="tb-stepper">
-        <button id="swingMinus">−</button>
-        <span id="swingVal">±0%</span>
-        <button id="swingPlus">+</button>
+        <button id="swingMinus" aria-label="Decrease Swing">−</button>
+        <span id="swingVal">0%</span>
+        <button id="swingPlus" aria-label="Increase Swing">+</button>
       </div>
     </div>
-    <button class="tb-btn" id="dftToggleBtn" title="Show DFT composite spectrum">DFT</button>
+    <button class="tb-btn" id="dftToggleBtn" title="Toggle DFT Composite Spectrum" aria-label="Toggle DFT Spectrum">DFT</button>
   </header>
 
-  <div class="sample-popover" id="samplePopover" role="dialog" aria-label="Patterns and samples">
+  <div class="sample-popover" id="samplePopover" role="dialog" aria-label="Patterns and Samples">
     <div class="pop-head">
       <div class="pop-title">
-        <span>♪ Patterns / Samples</span>
+        <span>♪ Patterns &amp; Samples</span>
         <span class="pop-count" id="patternCountMeta">14</span>
       </div>
-      <button class="insp-icon-btn" id="closePopoverBtn" style="width:24px;height:24px;font-size:13px;" title="Close">×</button>
+      <button class="insp-icon-btn" id="closePopoverBtn" style="width:24px;height:24px;font-size:13px;" title="Close" aria-label="Close popover">×</button>
     </div>
     <div class="pop-save-row">
-      <input type="text" class="pop-input" id="patternNameInput" placeholder="Save current pattern (name)" maxlength="40" />
+      <input type="text" class="pop-input" id="patternNameInput" placeholder="Pattern name..." maxlength="40" aria-label="Pattern name" />
       <button class="pop-save-btn" id="savePatternBtn">Save</button>
     </div>
     <div class="pop-list" id="patternList"></div>
@@ -666,16 +666,16 @@
     <div class="layer-hud" id="layerHud"></div>
   </main>
 
-  <div class="inspector-bar" id="inspectorBar" aria-label="Selected layer editor"></div>
-  <div class="toast" id="toast"></div>
+  <div class="inspector-bar" id="inspectorBar" aria-label="Active Layer Inspector"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    (() => {
+    document.addEventListener('DOMContentLoaded', () => {
       // ============================================================
       // 1. Constants & Safe Helpers
       // ============================================================
-      const PATTERN_STORAGE_KEY = 'rga_patterns_v1';
-      const LAST_STARTUP_KEY = 'rga_last_startup_pattern';
+      const PATTERN_STORAGE_KEY = 'pl_patterns_v1';
+      const LAST_STARTUP_KEY = 'pl_last_startup_pattern';
       const DOUBLE_TAP_MS = 320;
       const DOUBLE_TAP_DIST = 26;
       const MOVE_SLOP_PX = 8;
@@ -688,7 +688,7 @@
       };
 
       const PALETTE = ['#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#22d3ee'];
-      const VOICES = ['kick', 'snare', 'hat', 'pluck', 'bell', 'bass'];
+      const VOICES = ['Kick', 'Snare', 'Hat', 'Clav', 'Rim', 'Wood', 'Bell', 'Bass'];
 
       function safeVibrate(ms) {
         try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
@@ -754,10 +754,10 @@
       }
 
       function formatSwingText(val) {
-        return `${val > 0 ? '+' : val === 0 ? '±' : ''}${val}%`;
+        return `${Math.max(0, Math.min(50, val))}%`;
       }
 
-      function pickRimCandidate(x, y, cx, cy, baseR, targetLayers, activeId, thresholdPx = 12) {
+      function pickRimCandidate(x, y, cx, cy, baseR, targetLayers, activeId, thresholdPx = 13) {
         let best = null;
         for (let i = targetLayers.length - 1; i >= 0; i--) {
           const layer = targetLayers[i];
@@ -796,7 +796,7 @@
       let layers = [];
       let activeLayerId = null;
       let undoStack = [];
-      let currentPatternName = 'Default Poly';
+      let currentPatternName = 'West Africa 12/8';
       let popoverOpen = false;
       let savedPatterns = [];
 
@@ -833,7 +833,7 @@
         return steps;
       }
 
-      function makeLayer({ name, n = 12, k = 4, phase = 0, autoPhaseStep = 0, radius = 0.76, voice = 'pluck', color }) {
+      function makeLayer({ name, n = 12, k = 4, phase = 0, autoPhaseStep = 0, radius = 0.76, voice = 'Clav', color }) {
         const id = nextLayerId++;
         return {
           id,
@@ -871,7 +871,7 @@
 
       function undo() {
         if (!undoStack.length) {
-          showToast('Nothing more to undo');
+          showToast('Nothing to undo');
           return;
         }
         layers = JSON.parse(undoStack.pop());
@@ -904,7 +904,7 @@
       }
 
       // ============================================================
-      // 4. Web Audio Engine
+      // 4. Web Audio API Synthesizer
       // ============================================================
       let audioCtx = null;
       function ensureAudio() {
@@ -921,16 +921,17 @@
           const g = audioCtx.createGain();
           g.connect(audioCtx.destination);
           const vol = 0.28 * gainScale;
+          const v = String(voice || 'Clav').toLowerCase();
 
-          if (voice === 'kick') {
+          if (v === 'kick') {
             const o = audioCtx.createOscillator();
             o.type = 'sine';
-            o.frequency.setValueAtTime(140, now);
+            o.frequency.setValueAtTime(145, now);
             o.frequency.exponentialRampToValueAtTime(42, now + 0.14);
             g.gain.setValueAtTime(vol * 1.35, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
             o.connect(g); o.start(now); o.stop(now + 0.19);
-          } else if (voice === 'snare') {
+          } else if (v === 'snare') {
             const o = audioCtx.createOscillator();
             o.type = 'triangle';
             o.frequency.setValueAtTime(215, now);
@@ -938,7 +939,7 @@
             g.gain.setValueAtTime(vol * 0.9, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
             o.connect(g); o.start(now); o.stop(now + 0.13);
-          } else if (voice === 'hat') {
+          } else if (v === 'hat') {
             const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.05), audioCtx.sampleRate);
             const data = buf.getChannelData(0);
             for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -949,13 +950,38 @@
             g.gain.setValueAtTime(vol * 0.45, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
             src.connect(hp).connect(g); src.start(now);
-          } else if (voice === 'bell') {
+          } else if (v === 'clav') {
+            const o = audioCtx.createOscillator();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(1650, now);
+            o.frequency.exponentialRampToValueAtTime(1100, now + 0.04);
+            g.gain.setValueAtTime(vol * 0.65, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+            o.connect(g); o.start(now); o.stop(now + 0.06);
+          } else if (v === 'rim') {
+            const o = audioCtx.createOscillator();
+            o.type = 'square';
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 3;
+            o.frequency.setValueAtTime(420, now);
+            g.gain.setValueAtTime(vol * 0.7, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+            o.connect(bp).connect(g); o.start(now); o.stop(now + 0.05);
+          } else if (v === 'wood') {
+            const o = audioCtx.createOscillator();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(680, now);
+            o.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+            g.gain.setValueAtTime(vol * 0.75, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            o.connect(g); o.start(now); o.stop(now + 0.08);
+          } else if (v === 'bell') {
             const o = audioCtx.createOscillator();
             o.type = 'sine'; o.frequency.setValueAtTime(880, now);
             g.gain.setValueAtTime(vol * 0.55, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
             o.connect(g); o.start(now); o.stop(now + 0.29);
-          } else if (voice === 'bass') {
+          } else {
             const o = audioCtx.createOscillator();
             o.type = 'sawtooth';
             const lp = audioCtx.createBiquadFilter();
@@ -964,18 +990,12 @@
             g.gain.setValueAtTime(vol * 0.65, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
             o.connect(lp).connect(g); o.start(now); o.stop(now + 0.17);
-          } else {
-            const o = audioCtx.createOscillator();
-            o.type = 'triangle'; o.frequency.setValueAtTime(440, now);
-            g.gain.setValueAtTime(vol * 0.6, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-            o.connect(g); o.start(now); o.stop(now + 0.15);
           }
         } catch (_) {}
       }
 
       function applySwing(phase01) {
-        const s = transport.swing / 100;
+        const s = Math.max(0, Math.min(50, transport.swing)) / 100;
         if (s === 0) return phase01;
         const grid = 8;
         const cell = phase01 * grid;
@@ -1019,7 +1039,7 @@
       }
 
       // ============================================================
-      // 6. 14 World-Music Starter Presets & Random Startup Loader
+      // 6. 14 World-Music Presets & Random Startup Loader
       // ============================================================
       function buildStarterPatterns() {
         const now = Date.now();
@@ -1046,126 +1066,126 @@
           {
             name: 'West Africa 12/8', bpm: 126, swing: 0, activeLayerId: 1, savedAt: now - 14000,
             layers: [
-              mk(1, 'Standard Bell', 12, 7, 'bell', '#38bdf8', 0.92, 0),
-              mk(2, 'Djembe Cross', 12, 3, 'kick', '#f472b6', 0.72, 0),
-              mk(3, 'Shekere', 12, 4, 'hat', '#34d399', 0.52, 0),
-              mk(4, 'Talk Drum', 12, 5, 'bass', '#fbbf24', 0.35, 2),
+              mk(1, 'Standard Bell', 12, 7, 'Bell', '#38bdf8', 0.92, 0),
+              mk(2, 'Djembe Cross', 12, 3, 'Kick', '#f472b6', 0.72, 0),
+              mk(3, 'Shekere', 12, 4, 'Hat', '#34d399', 0.52, 0),
+              mk(4, 'Talk Drum', 12, 5, 'Bass', '#fbbf24', 0.35, 2),
             ],
           },
           {
             name: 'Bembe 12/8', bpm: 118, swing: 5, activeLayerId: 1, savedAt: now - 13000,
             layers: [
-              mk(1, 'Bell', 12, 7, 'bell', '#38bdf8', 0.94, 0),
-              mk(2, 'Conga Low', 12, 4, 'kick', '#f472b6', 0.74, 0),
-              mk(3, 'Conga Slap', 12, 5, 'snare', '#34d399', 0.54, 1),
-              mk(4, 'Clave Pulse', 12, 3, 'pluck', '#fbbf24', 0.36, 2),
+              mk(1, 'Bell', 12, 7, 'Bell', '#38bdf8', 0.94, 0),
+              mk(2, 'Conga Low', 12, 4, 'Kick', '#f472b6', 0.74, 0),
+              mk(3, 'Conga Slap', 12, 5, 'Snare', '#34d399', 0.54, 1),
+              mk(4, 'Clave Pulse', 12, 3, 'Clav', '#fbbf24', 0.36, 2),
             ],
           },
           {
-            name: 'Gahu (Ewe)', bpm: 122, swing: 0, activeLayerId: 1, savedAt: now - 12000,
+            name: 'Phase Drift', bpm: 124, swing: 5, activeLayerId: 1, savedAt: now - 12000,
             layers: [
-              mk(1, 'Gankogui', 16, 5, 'bell', '#38bdf8', 0.92, 0),
-              mk(2, 'Sogo', 16, 4, 'kick', '#f472b6', 0.72, 0),
-              mk(3, 'Kagan', 16, 8, 'hat', '#34d399', 0.52, 2),
-              mk(4, 'Kidi', 12, 3, 'pluck', '#fbbf24', 0.36, 1),
+              mk(1, 'Pulse', 12, 4, 'Kick', '#38bdf8', 0.92, 0, 0),
+              mk(2, 'Steve Bell', 12, 5, 'Bell', '#34d399', 0.72, 0, 1),
+              mk(3, 'Drift Clav', 12, 7, 'Clav', '#f472b6', 0.52, 0, -1),
+              mk(4, 'Cross', 8, 3, 'Hat', '#fbbf24', 0.35, 0, 1),
             ],
           },
           {
-            name: 'Afrobeat', bpm: 114, swing: 12, activeLayerId: 1, savedAt: now - 11000,
+            name: 'Aksak 9/8', bpm: 132, swing: 0, activeLayerId: 1, savedAt: now - 11000,
             layers: [
-              mk(1, 'Kick', 16, 5, 'kick', '#38bdf8', 0.92, 0),
-              mk(2, 'Snare', 16, 3, 'snare', '#fbbf24', 0.74, 4),
-              mk(3, 'Hi-Hat', 16, 11, 'hat', '#a78bfa', 0.56, 0),
-              mk(4, 'Shekere', 16, 7, 'bell', '#34d399', 0.40, 1),
+              mk(1, 'Doumbek', 9, 4, 'Kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Rim Accent', 9, 5, 'Rim', '#f472b6', 0.72, 1),
+              mk(3, 'Zills', 9, 7, 'Hat', '#a78bfa', 0.52, 0),
+              mk(4, 'Oud Wood', 9, 3, 'Wood', '#fbbf24', 0.35, 2),
             ],
           },
           {
-            name: 'Son Clave 3-2', bpm: 108, swing: 0, activeLayerId: 1, savedAt: now - 10000,
+            name: 'Rupak Tal 7/8', bpm: 110, swing: 0, activeLayerId: 1, savedAt: now - 10000,
             layers: [
-              mk(1, 'Clave', 16, 5, 'bell', '#38bdf8', 0.90, 0),
-              mk(2, 'Tumbao', 8, 3, 'bass', '#f472b6', 0.70, 0),
-              mk(3, 'Cascara', 16, 9, 'hat', '#34d399', 0.52, 1),
-              mk(4, 'Bongos', 12, 4, 'pluck', '#fbbf24', 0.36, 0),
+              mk(1, 'Tabla', 7, 3, 'Kick', '#38bdf8', 0.90, 0),
+              mk(2, 'Manjira', 7, 5, 'Bell', '#34d399', 0.68, 0),
+              mk(3, 'Wood Pulse', 7, 4, 'Wood', '#fbbf24', 0.48, 1),
+              mk(4, 'Drone', 14, 2, 'Bass', '#a78bfa', 0.32, 0),
             ],
           },
           {
-            name: 'Rumba Clave 3-2', bpm: 104, swing: 6, activeLayerId: 1, savedAt: now - 9000,
+            name: 'J Dilla Swing', bpm: 88, swing: 30, activeLayerId: 1, savedAt: now - 9000,
             layers: [
-              mk(1, 'Rumba Bell', 16, 5, 'bell', '#38bdf8', 0.92, 0),
-              mk(2, 'Low Conga', 16, 4, 'kick', '#f472b6', 0.72, 0),
-              mk(3, 'Palitos', 16, 7, 'snare', '#fbbf24', 0.52, 2),
-              mk(4, 'Quinto', 12, 5, 'pluck', '#34d399', 0.36, 1),
+              mk(1, 'Kick', 16, 5, 'Kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Snare', 8, 2, 'Snare', '#fbbf24', 0.72, 2),
+              mk(3, 'Hi-Hat', 16, 9, 'Hat', '#a78bfa', 0.54, 1),
+              mk(4, 'Sub Bass', 12, 3, 'Bass', '#f472b6', 0.36, 1),
             ],
           },
           {
-            name: 'Bossa Groove', bpm: 130, swing: 15, activeLayerId: 1, savedAt: now - 8000,
+            name: 'Bossa Nova', bpm: 130, swing: 15, activeLayerId: 1, savedAt: now - 8000,
             layers: [
-              mk(1, 'Rimshot', 16, 5, 'snare', '#fbbf24', 0.90, 0),
-              mk(2, 'Surdo', 8, 3, 'kick', '#38bdf8', 0.70, 0),
-              mk(3, 'Shaker', 16, 11, 'hat', '#a78bfa', 0.52, 0),
-              mk(4, 'Guitar', 12, 5, 'pluck', '#34d399', 0.36, 2),
+              mk(1, 'Rimshot', 16, 5, 'Rim', '#fbbf24', 0.90, 0),
+              mk(2, 'Surdo', 8, 3, 'Kick', '#38bdf8', 0.70, 0),
+              mk(3, 'Shaker', 16, 11, 'Hat', '#a78bfa', 0.52, 0),
+              mk(4, 'Clave', 12, 5, 'Clav', '#34d399', 0.36, 2),
             ],
           },
           {
-            name: 'Cumbia / Tresillo', bpm: 98, swing: 8, activeLayerId: 1, savedAt: now - 7000,
+            name: 'Tresillo 3+3+2', bpm: 102, swing: 5, activeLayerId: 1, savedAt: now - 7000,
             layers: [
-              mk(1, 'Tresillo', 8, 3, 'kick', '#38bdf8', 0.90, 0),
-              mk(2, 'Guira', 16, 12, 'hat', '#a78bfa', 0.70, 0),
-              mk(3, 'Conga', 16, 5, 'snare', '#fbbf24', 0.50, 2),
-              mk(4, 'Bell', 12, 4, 'bell', '#34d399', 0.34, 1),
+              mk(1, 'Tresillo', 8, 3, 'Kick', '#38bdf8', 0.90, 0),
+              mk(2, 'Guira', 16, 12, 'Hat', '#a78bfa', 0.70, 0),
+              mk(3, 'Wood', 16, 5, 'Wood', '#fbbf24', 0.50, 2),
+              mk(4, 'Bell', 12, 4, 'Bell', '#34d399', 0.34, 1),
             ],
           },
           {
-            name: 'Aksak 9/8 (2+2+2+3)', bpm: 132, swing: 0, activeLayerId: 1, savedAt: now - 6000,
+            name: 'Cinquillo', bpm: 108, swing: 0, activeLayerId: 1, savedAt: now - 6000,
             layers: [
-              mk(1, 'Doumbek', 9, 4, 'kick', '#38bdf8', 0.92, 0),
-              mk(2, 'Rim Accent', 9, 5, 'snare', '#f472b6', 0.72, 1),
-              mk(3, 'Zills', 9, 7, 'hat', '#a78bfa', 0.52, 0),
-              mk(4, 'Oud', 9, 3, 'pluck', '#fbbf24', 0.35, 2),
+              mk(1, 'Cinquillo', 8, 5, 'Clav', '#38bdf8', 0.92, 0),
+              mk(2, 'Bass', 8, 3, 'Bass', '#f472b6', 0.72, 0),
+              mk(3, 'Hat', 16, 8, 'Hat', '#34d399', 0.52, 1),
+              mk(4, 'Rim', 16, 4, 'Rim', '#fbbf24', 0.36, 2),
             ],
           },
           {
-            name: 'Baladi / Maqsum', bpm: 112, swing: 6, activeLayerId: 1, savedAt: now - 5000,
+            name: 'Samba', bpm: 128, swing: 10, activeLayerId: 1, savedAt: now - 5000,
             layers: [
-              mk(1, 'Dum/Tak', 8, 5, 'kick', '#38bdf8', 0.92, 0),
-              mk(2, 'Sagat', 16, 7, 'bell', '#34d399', 0.72, 0),
-              mk(3, 'Riq', 16, 11, 'hat', '#a78bfa', 0.52, 1),
-              mk(4, 'Darbuka', 8, 3, 'snare', '#fb7185', 0.36, 2),
+              mk(1, 'Surdo', 8, 2, 'Kick', '#38bdf8', 0.92, 0),
+              mk(2, 'Tamborim', 16, 7, 'Rim', '#f472b6', 0.74, 0),
+              mk(3, 'Ganza', 16, 12, 'Hat', '#34d399', 0.54, 0),
+              mk(4, 'Agogo', 16, 5, 'Bell', '#fbbf24', 0.36, 1),
             ],
           },
           {
-            name: 'Rupak Tal 7/8', bpm: 110, swing: 0, activeLayerId: 1, savedAt: now - 4000,
+            name: 'Gamelan', bpm: 104, swing: 0, activeLayerId: 1, savedAt: now - 4000,
             layers: [
-              mk(1, 'Tabla', 7, 3, 'kick', '#38bdf8', 0.90, 0),
-              mk(2, 'Manjira', 7, 5, 'bell', '#34d399', 0.68, 0),
-              mk(3, 'Sitar', 7, 4, 'pluck', '#fbbf24', 0.48, 1),
-              mk(4, 'Drone', 14, 2, 'bass', '#a78bfa', 0.32, 0),
+              mk(1, 'Gong', 16, 2, 'Bass', '#38bdf8', 0.92, 0),
+              mk(2, 'Bonang', 16, 7, 'Bell', '#34d399', 0.72, 0),
+              mk(3, 'Saron', 8, 5, 'Wood', '#fbbf24', 0.52, 1),
+              mk(4, 'Kendang', 16, 9, 'Clav', '#f472b6', 0.36, 2),
             ],
           },
           {
-            name: 'J Dilla Swing', bpm: 88, swing: 28, activeLayerId: 1, savedAt: now - 3000,
+            name: 'Bulgarian 7/8', bpm: 140, swing: 0, activeLayerId: 1, savedAt: now - 3000,
             layers: [
-              mk(1, 'Kick', 16, 5, 'kick', '#38bdf8', 0.92, 0),
-              mk(2, 'Snare', 8, 2, 'snare', '#fbbf24', 0.72, 2),
-              mk(3, 'Hi-Hat', 16, 9, 'hat', '#a78bfa', 0.54, 1),
-              mk(4, 'Sub', 12, 3, 'bass', '#f472b6', 0.36, 1),
+              mk(1, 'Tupan', 7, 3, 'Kick', '#38bdf8', 0.90, 0),
+              mk(2, 'Rim', 7, 4, 'Rim', '#f472b6', 0.70, 0),
+              mk(3, 'Wood', 14, 7, 'Wood', '#fbbf24', 0.50, 1),
+              mk(4, 'Bell', 14, 5, 'Bell', '#34d399', 0.34, 0),
             ],
           },
           {
-            name: 'Phase Drift', bpm: 124, swing: 5, activeLayerId: 1, savedAt: now - 2000,
+            name: 'Fandango', bpm: 116, swing: 5, activeLayerId: 1, savedAt: now - 2000,
             layers: [
-              mk(1, 'Pulse', 12, 4, 'kick', '#38bdf8', 0.92, 0, 0),
-              mk(2, 'Steve Bell', 12, 5, 'bell', '#34d399', 0.72, 0, 1),
-              mk(3, 'Drift Pluck', 12, 7, 'pluck', '#f472b6', 0.52, 0, -1),
-              mk(4, 'Cross', 8, 3, 'hat', '#fbbf24', 0.35, 0, 1),
+              mk(1, 'Zapateado', 12, 5, 'Wood', '#fbbf24', 0.92, 0),
+              mk(2, 'Palmas', 12, 4, 'Rim', '#38bdf8', 0.72, 0),
+              mk(3, 'Cajon', 6, 3, 'Kick', '#f472b6', 0.52, 0),
+              mk(4, 'Castanet', 12, 7, 'Clav', '#34d399', 0.36, 1),
             ],
           },
           {
-            name: 'Default Poly', bpm: 120, swing: 0, activeLayerId: 1, savedAt: now - 1000,
+            name: 'Polyrhythm 3:4:5', bpm: 120, swing: 0, activeLayerId: 1, savedAt: now - 1000,
             layers: [
-              mk(1, 'Kick E(5,16)', 16, 5, 'kick', '#38bdf8', 0.92, 0),
-              mk(2, 'Rim E(3,8)', 8, 3, 'pluck', '#f472b6', 0.68, 0),
-              mk(3, 'Bell E(4,12)', 12, 4, 'bell', '#34d399', 0.48, 0),
+              mk(1, 'Five', 15, 5, 'Bell', '#38bdf8', 0.92, 0),
+              mk(2, 'Four', 16, 4, 'Rim', '#f472b6', 0.70, 0),
+              mk(3, 'Three', 12, 3, 'Kick', '#34d399', 0.48, 0),
             ],
           },
         ];
@@ -1204,7 +1224,7 @@
         layers.forEach((l) => { if (typeof l.id === 'number' && l.id > maxId) maxId = l.id; });
         nextLayerId = maxId + 1;
         transport.bpm = Math.max(40, Math.min(240, Number(entry.bpm) || 120));
-        transport.swing = Math.max(-30, Math.min(50, Number(entry.swing) || 0));
+        transport.swing = Math.max(0, Math.min(50, Number(entry.swing) || 0));
         document.getElementById('bpmVal').textContent = transport.bpm;
         document.getElementById('swingVal').textContent = formatSwingText(transport.swing);
         activeLayerId = layers.some((l) => l.id === entry.activeLayerId) ? entry.activeLayerId : (layers[0]?.id ?? null);
@@ -1247,10 +1267,10 @@
         const idx = savedPatterns.findIndex((p) => p.name === name);
         if (idx >= 0) {
           savedPatterns[idx] = entry;
-          showToast(`Overwrote “${name}”`);
+          showToast(`Overwrote "${name}"`);
         } else {
           savedPatterns.unshift(entry);
-          showToast(`Saved “${name}”`);
+          showToast(`Saved "${name}"`);
         }
         currentPatternName = name;
         sampleBtnLabel.textContent = currentPatternName;
@@ -1263,7 +1283,7 @@
         savedPatterns = savedPatterns.filter((p) => p.name !== name);
         persistPatterns();
         renderPatternList();
-        showToast(`Deleted “${name}”`);
+        showToast(`Deleted "${name}"`);
       }
 
       function renderPatternList() {
@@ -1278,7 +1298,7 @@
           row.innerHTML = `
             <div class="pattern-info">
               <div class="pattern-name">${p.name}</div>
-              <div class="pattern-sub">${count} layers · ${bpm} BPM · ${formatSwingText(swing)}</div>
+              <div class="pattern-sub">${count} ${count === 1 ? 'layer' : 'layers'} · ${bpm} BPM · ${formatSwingText(swing)}</div>
             </div>
             <button class="pattern-load-btn" data-action="load">Load</button>
             <button class="pattern-del-btn" data-action="del" title="Delete">×</button>
@@ -1296,7 +1316,7 @@
       }
 
       // ============================================================
-      // 7. Top-Left HUD & Bottom 1-Row Inspector Bar
+      // 7. Top-Left Layer HUD & Bottom Floating Inspector Bar
       // ============================================================
       function flashDftLane(layerId) {
         view.flashDftLayerId = layerId;
@@ -1381,7 +1401,7 @@
           handle.addEventListener('pointerup', endDrag);
           handle.addEventListener('pointercancel', endDrag);
 
-          // Select / pulse
+          // Select / double-tap pulse
           let lastTap = 0;
           chip.addEventListener('pointerdown', (e) => e.stopPropagation());
           chip.addEventListener('click', (e) => {
@@ -1427,53 +1447,54 @@
         inspectorBarEl.classList.add('open');
         const autoTxt = layer.autoPhaseStep === 0 ? '0' : `${layer.autoPhaseStep > 0 ? '+' : ''}${layer.autoPhaseStep}`;
         const canDelete = layers.length > 1;
+
+        // Order: k stepper FIRST on the left, then n stepper, Phase, Auto, Voice, R, M, Delete, Undo
         inspectorBarEl.innerHTML = `
           <div class="insp-item">
-            <span class="hud-dot" style="background:${layer.color}"></span>
             <span class="insp-lbl">k</span>
             <div class="insp-step">
-              <button id="iKMinus">−</button>
+              <button id="iKMinus" aria-label="Decrease k">−</button>
               <span class="insp-val">${layer.vertices.length}</span>
-              <button id="iKPlus">+</button>
+              <button id="iKPlus" aria-label="Increase k">+</button>
             </div>
           </div>
           <div class="insp-item">
             <span class="insp-lbl">n</span>
             <div class="insp-step">
-              <button id="iNMinus">−</button>
+              <button id="iNMinus" aria-label="Decrease n">−</button>
               <span class="insp-val">${layer.n}</span>
-              <button id="iNPlus">+</button>
+              <button id="iNPlus" aria-label="Increase n">+</button>
             </div>
           </div>
           <div class="insp-item">
             <span class="insp-lbl">Phase</span>
             <div class="insp-step">
-              <button id="iPMinus">−</button>
+              <button id="iPMinus" aria-label="Decrease Phase">−</button>
               <span class="insp-val">${layer.phase}</span>
-              <button id="iPPlus">+</button>
+              <button id="iPPlus" aria-label="Increase Phase">+</button>
             </div>
           </div>
           <div class="insp-item">
-            <span class="insp-lbl">↻Auto</span>
+            <span class="insp-lbl">Auto</span>
             <div class="insp-step">
-              <button id="iAMinus">−</button>
+              <button id="iAMinus" aria-label="Decrease Auto-Phase">−</button>
               <span class="insp-val">${autoTxt}</span>
-              <button id="iAPlus">+</button>
+              <button id="iAPlus" aria-label="Increase Auto-Phase">+</button>
             </div>
           </div>
           <div class="insp-item">
-            <select class="insp-select" id="iVoice">
-              ${VOICES.map((v) => `<option value="${v}" ${v === layer.voice ? 'selected' : ''}>${v}</option>`).join('')}
+            <select class="insp-select" id="iVoice" aria-label="Voice">
+              ${VOICES.map((v) => `<option value="${v}" ${v.toLowerCase() === String(layer.voice).toLowerCase() ? 'selected' : ''}>${v}</option>`).join('')}
             </select>
           </div>
           <div class="insp-item">
             <span class="insp-lbl">R</span>
-            <input class="insp-range" type="range" id="iRadius" min="0.28" max="1.05" step="0.02" value="${layer.radius}" />
+            <input class="insp-range" type="range" id="iRadius" min="0.28" max="1.05" step="0.02" value="${layer.radius}" aria-label="Radius" />
           </div>
           <div class="insp-item" style="gap:4px;">
-            <button class="insp-icon-btn ${layer.muted ? 'muted' : ''}" id="iMute" title="Mute">M</button>
-            <button class="insp-icon-btn danger" id="iDelete" title="Delete" ${canDelete ? '' : 'disabled'}>×</button>
-            <button class="insp-icon-btn" id="iUndo" title="Undo (Ctrl+Z)">↩</button>
+            <button class="insp-icon-btn ${layer.muted ? 'muted' : ''}" id="iMute" title="Mute" aria-label="Mute layer">M</button>
+            <button class="insp-icon-btn danger" id="iDelete" title="Delete layer" aria-label="Delete layer" ${canDelete ? '' : 'disabled'}>×</button>
+            <button class="insp-icon-btn" id="iUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↩</button>
           </div>
         `;
 
@@ -1482,18 +1503,6 @@
           layer.ghostUntil = performance.now() + 900;
         };
 
-        document.getElementById('iNMinus').onclick = () => {
-          pushUndo();
-          layer.n = Math.max(3, layer.n - 1);
-          layer.phase = wrapPhase(layer.phase, layer.n);
-          refreshUI();
-        };
-        document.getElementById('iNPlus').onclick = () => {
-          pushUndo();
-          layer.n = Math.min(24, layer.n + 1);
-          layer.phase = wrapPhase(layer.phase, layer.n);
-          refreshUI();
-        };
         document.getElementById('iKMinus').onclick = () => {
           pushUndo(); triggerGhost();
           layer.vertices = euclideanSteps(Math.max(0, layer.vertices.length - 1), layer.n);
@@ -1502,6 +1511,18 @@
         document.getElementById('iKPlus').onclick = () => {
           pushUndo(); triggerGhost();
           layer.vertices = euclideanSteps(Math.min(layer.n, layer.vertices.length + 1), layer.n);
+          refreshUI();
+        };
+        document.getElementById('iNMinus').onclick = () => {
+          pushUndo(); triggerGhost();
+          layer.n = Math.max(3, layer.n - 1);
+          layer.phase = wrapPhase(layer.phase, layer.n);
+          refreshUI();
+        };
+        document.getElementById('iNPlus').onclick = () => {
+          pushUndo(); triggerGhost();
+          layer.n = Math.min(24, layer.n + 1);
+          layer.phase = wrapPhase(layer.phase, layer.n);
           refreshUI();
         };
         document.getElementById('iPMinus').onclick = () => {
@@ -1801,7 +1822,6 @@
           if (isDouble && layer) layer.pulseUntil = now + 480;
           refreshUI();
         } else {
-          // Empty background tap deselects layer & hides bottom inspector bar
           activeLayerId = null;
           refreshUI();
           tapMemory.time = 0;
@@ -1866,7 +1886,7 @@
         document.getElementById('bpmVal').textContent = transport.bpm;
       };
       document.getElementById('swingMinus').onclick = () => {
-        transport.swing = Math.max(-30, transport.swing - 5);
+        transport.swing = Math.max(0, transport.swing - 5);
         document.getElementById('swingVal').textContent = formatSwingText(transport.swing);
       };
       document.getElementById('swingPlus').onclick = () => {
@@ -2019,7 +2039,7 @@
           ctx.restore();
         });
 
-        // Playhead
+        // Playhead sweep
         if (transport.playing) {
           const end = angleToXY(cx, cy, baseR * 1.07, swungPhase);
           ctx.beginPath();
@@ -2075,7 +2095,7 @@
           }
         }
 
-        // LCM DFT Waterfall Panel (top-right, clear of bottom inspector & top-left HUD)
+        // LCM DFT Waterfall Panel
         if (view.showDFT) {
           if (now - view.lastDftSampleAt > 120) {
             view.lastDftSampleAt = now;
@@ -2110,8 +2130,8 @@
 
           ctx.fillStyle = '#e2e8f0';
           ctx.font = 'bold 10px sans-serif';
-          const lcmLabel = rawLcm > 64 ? `${rawLcm} (64 steps)` : `${rawLcm}`;
-          ctx.fillText(`LCM: ${lcmLabel} · DFT composite spectrum`, px + 10, py + 14);
+          const lcmLabel = rawLcm > 64 ? `${rawLcm} (64-step view)` : `${rawLcm}`;
+          ctx.fillText(`LCM: ${lcmLabel} · DFT Composite Spectrum`, px + 10, py + 14);
 
           ctx.beginPath();
           ctx.rect(px + 2, py + headerH, panelW - 4, bodyH - 2);
@@ -2137,7 +2157,7 @@
           ctx.fillText('MIX', px + 10, mixY + 11);
           ctx.fillStyle = '#64748b';
           ctx.font = '8px sans-serif';
-          ctx.fillText('Composite level', px + 10, mixY + 21);
+          ctx.fillText('Energy', px + 10, mixY + 21);
 
           const activeLayers = layers.filter((l) => !l.muted);
           ctx.save();
@@ -2238,7 +2258,7 @@
       loadSavedPatternsFromStorage();
       loadRandomPatternOnStartup();
       requestAnimationFrame(tick);
-    })();
+    });
   </script>
 </body>
 </html>
