@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>リズム幾何学・動的図鑑 / Rhythmic Geometry Atlas</title>
+  <title>Rhythmic Geometry Atlas</title>
   <style>
     :root {
       --bg: #080b10;
@@ -622,7 +622,7 @@
 <body>
   <header class="topbar" id="topbar">
     <button class="tb-btn play" id="playBtn">▶ PLAY</button>
-    <button class="tb-btn tb-sample-btn" id="sampleBtn" title="パターン / サンプルを選択">
+    <button class="tb-btn tb-sample-btn" id="sampleBtn" title="Choose a pattern / sample">
       <span>♪</span>
       <span class="tb-sample-label" id="sampleBtnLabel">Sample</span>
       <span style="font-size:9px;color:var(--muted);">▾</span>
@@ -643,20 +643,20 @@
         <button id="swingPlus">+</button>
       </div>
     </div>
-    <button class="tb-btn" id="dftToggleBtn" title="DFT合成スペクトル表示">DFT</button>
+    <button class="tb-btn" id="dftToggleBtn" title="Show DFT composite spectrum">DFT</button>
   </header>
 
-  <div class="sample-popover" id="samplePopover" role="dialog" aria-label="パターンとサンプル">
+  <div class="sample-popover" id="samplePopover" role="dialog" aria-label="Patterns and samples">
     <div class="pop-head">
       <div class="pop-title">
-        <span>♪ パターン / サンプル</span>
+        <span>♪ Patterns / Samples</span>
         <span class="pop-count" id="patternCountMeta">14</span>
       </div>
-      <button class="insp-icon-btn" id="closePopoverBtn" style="width:24px;height:24px;font-size:13px;" title="閉じる">×</button>
+      <button class="insp-icon-btn" id="closePopoverBtn" style="width:24px;height:24px;font-size:13px;" title="Close">×</button>
     </div>
     <div class="pop-save-row">
-      <input type="text" class="pop-input" id="patternNameInput" placeholder="現在のパターンを保存（名前）" maxlength="40" />
-      <button class="pop-save-btn" id="savePatternBtn">保存</button>
+      <input type="text" class="pop-input" id="patternNameInput" placeholder="Save current pattern (name)" maxlength="40" />
+      <button class="pop-save-btn" id="savePatternBtn">Save</button>
     </div>
     <div class="pop-list" id="patternList"></div>
   </div>
@@ -666,7 +666,7 @@
     <div class="layer-hud" id="layerHud"></div>
   </main>
 
-  <div class="inspector-bar" id="inspectorBar" aria-label="選択中のレイヤー編集バー"></div>
+  <div class="inspector-bar" id="inspectorBar" aria-label="Selected layer editor"></div>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -871,7 +871,7 @@
 
       function undo() {
         if (!undoStack.length) {
-          showToast('これ以上戻せません');
+          showToast('Nothing more to undo');
           return;
         }
         layers = JSON.parse(undoStack.pop());
@@ -880,7 +880,7 @@
         }
         syncLayerOrderMeta();
         refreshUI();
-        showToast('元に戻しました');
+        showToast('Undone');
       }
 
       function getEffectiveVertices(layer) {
@@ -1247,10 +1247,10 @@
         const idx = savedPatterns.findIndex((p) => p.name === name);
         if (idx >= 0) {
           savedPatterns[idx] = entry;
-          showToast(`「${name}」を上書き保存しました`);
+          showToast(`Overwrote “${name}”`);
         } else {
           savedPatterns.unshift(entry);
-          showToast(`「${name}」を保存しました`);
+          showToast(`Saved “${name}”`);
         }
         currentPatternName = name;
         sampleBtnLabel.textContent = currentPatternName;
@@ -1263,7 +1263,7 @@
         savedPatterns = savedPatterns.filter((p) => p.name !== name);
         persistPatterns();
         renderPatternList();
-        showToast(`「${name}」を削除しました`);
+        showToast(`Deleted “${name}”`);
       }
 
       function renderPatternList() {
@@ -1278,10 +1278,10 @@
           row.innerHTML = `
             <div class="pattern-info">
               <div class="pattern-name">${p.name}</div>
-              <div class="pattern-sub">${count}レイヤー · ${bpm} BPM · ${formatSwingText(swing)}</div>
+              <div class="pattern-sub">${count} layers · ${bpm} BPM · ${formatSwingText(swing)}</div>
             </div>
-            <button class="pattern-load-btn" data-action="load">読込</button>
-            <button class="pattern-del-btn" data-action="del" title="削除">×</button>
+            <button class="pattern-load-btn" data-action="load">Load</button>
+            <button class="pattern-del-btn" data-action="del" title="Delete">×</button>
           `;
           row.addEventListener('click', (e) => {
             if (e.target.dataset.action === 'del') {
@@ -1325,12 +1325,12 @@
             ? `<span class="hud-badge">↻${layer.autoPhaseStep > 0 ? '+' : ''}${layer.autoPhaseStep}</span>`
             : '';
           chip.innerHTML = `
-            <span class="hud-handle" title="ドラッグで順序入替">⋮⋮</span>
+            <span class="hud-handle" title="Drag to reorder">⋮⋮</span>
             <span class="hud-dot" style="background:${layer.color}"></span>
             <span class="hud-name">${layer.name}</span>
             <span class="hud-meta">(${layer.vertices.length}/${layer.n}${phaseTxt})</span>
             ${autoBadge}
-            <button class="hud-mute-btn ${layer.muted ? 'muted' : ''}" data-action="mute" title="ミュート">M</button>
+            <button class="hud-mute-btn ${layer.muted ? 'muted' : ''}" data-action="mute" title="Mute">M</button>
           `;
 
           const muteBtn = chip.querySelector('.hud-mute-btn');
@@ -1403,7 +1403,7 @@
 
         const addChip = document.createElement('button');
         addChip.className = 'hud-add-chip';
-        addChip.textContent = '＋ レイヤー';
+        addChip.textContent = '+ Layer';
         addChip.addEventListener('pointerdown', (e) => e.stopPropagation());
         addChip.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1413,7 +1413,7 @@
           activeLayerId = nl.id;
           syncLayerOrderMeta();
           refreshUI();
-          showToast(`${nl.name} を追加`);
+          showToast(`Added ${nl.name}`);
         });
         layerHudEl.appendChild(addChip);
       }
@@ -1446,7 +1446,7 @@
             </div>
           </div>
           <div class="insp-item">
-            <span class="insp-lbl">位相</span>
+            <span class="insp-lbl">Phase</span>
             <div class="insp-step">
               <button id="iPMinus">−</button>
               <span class="insp-val">${layer.phase}</span>
@@ -1471,9 +1471,9 @@
             <input class="insp-range" type="range" id="iRadius" min="0.28" max="1.05" step="0.02" value="${layer.radius}" />
           </div>
           <div class="insp-item" style="gap:4px;">
-            <button class="insp-icon-btn ${layer.muted ? 'muted' : ''}" id="iMute" title="ミュート">M</button>
-            <button class="insp-icon-btn danger" id="iDelete" title="削除" ${canDelete ? '' : 'disabled'}>×</button>
-            <button class="insp-icon-btn" id="iUndo" title="元に戻す (Ctrl+Z)">↩</button>
+            <button class="insp-icon-btn ${layer.muted ? 'muted' : ''}" id="iMute" title="Mute">M</button>
+            <button class="insp-icon-btn danger" id="iDelete" title="Delete" ${canDelete ? '' : 'disabled'}>×</button>
+            <button class="insp-icon-btn" id="iUndo" title="Undo (Ctrl+Z)">↩</button>
           </div>
         `;
 
@@ -2110,8 +2110,8 @@
 
           ctx.fillStyle = '#e2e8f0';
           ctx.font = 'bold 10px sans-serif';
-          const lcmLabel = rawLcm > 64 ? `${rawLcm} (64分割)` : `${rawLcm}`;
-          ctx.fillText(`LCM: ${lcmLabel} · DFT 合成スペクトル`, px + 10, py + 14);
+          const lcmLabel = rawLcm > 64 ? `${rawLcm} (64 steps)` : `${rawLcm}`;
+          ctx.fillText(`LCM: ${lcmLabel} · DFT composite spectrum`, px + 10, py + 14);
 
           ctx.beginPath();
           ctx.rect(px + 2, py + headerH, panelW - 4, bodyH - 2);
@@ -2137,7 +2137,7 @@
           ctx.fillText('MIX', px + 10, mixY + 11);
           ctx.fillStyle = '#64748b';
           ctx.font = '8px sans-serif';
-          ctx.fillText('合成強度', px + 10, mixY + 21);
+          ctx.fillText('Composite level', px + 10, mixY + 21);
 
           const activeLayers = layers.filter((l) => !l.muted);
           ctx.save();
