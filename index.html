@@ -1676,7 +1676,7 @@
         const labelW = 62;
         const gridX = px + labelW;
         const gridW = Math.max(80, panelW - labelW - 8);
-        return { w, h, pad, panelW, headerH, laneH, bodyH, px, py, rawLcm, cols, labelW, gridX, gridW, cellW: gridW / cols };
+        return { w, h, pad, panelW, headerH, laneH, bodyH, px, py, rawLcm, cols, labelW, gridX, gridW, cellW: gridW / cols }; // cols kept for compat; each lane uses its own n
       }
 
       function seqHitTest(clientX, clientY) {
@@ -1689,8 +1689,10 @@
         if (y < L.py + L.headerH || x < L.gridX) return { type: 'seqPanel' };
         const laneIdx = Math.floor((y - L.py - L.headerH - 3) / L.laneH);
         if (laneIdx < 0 || laneIdx >= layers.length) return { type: 'seqPanel' };
-        const col = Math.max(0, Math.min(L.cols - 1, Math.floor((x - L.gridX) / L.cellW)));
-        return { type: 'seqCell', layerId: layers[laneIdx].id, col, cols: L.cols };
+        const laneN = Math.max(1, layers[laneIdx].n); // cells = this rhythm's n, not fixed 16 / shared LCM
+        const laneCellW = L.gridW / laneN;
+        const col = Math.max(0, Math.min(laneN - 1, Math.floor((x - L.gridX) / laneCellW)));
+        return { type: 'seqCell', layerId: layers[laneIdx].id, col, cols: laneN };
       }
 
       function toggleSeqStep(layerId, col, cols) {
@@ -2264,12 +2266,12 @@
           ctx.textAlign = 'left';
           ctx.textBaseline = 'alphabetic';
           const lcmLabel = rawLcm > cols ? `${rawLcm} (${cols}-step view)` : `${rawLcm}`;
-          ctx.fillText(`SEQ · cycle ${lcmLabel} steps · tap cells to toggle ON/OFF`, px + 10, py + 14);
+          ctx.fillText(`SEQ · each lane = its own n steps (k/n) · tap cells to toggle ON/OFF`, px + 10, py + 14);
 
           // Beat gridlines (quarters of the cycle)
-          for (let t = 0; t <= cols; t++) {
-            const gx = gridX + t * cellW;
-            const isMajor = t === 0 || t === cols || (cols % 4 === 0 && t % (cols / 4) === 0);
+          for (let t = 0; t <= 4; t++) {
+            const gx = gridX + (t / 4) * gridW;
+            const isMajor = true;
             ctx.beginPath();
             ctx.moveTo(gx, py + headerH + 1);
             ctx.lineTo(gx, py + headerH + bodyH - 2);
@@ -2295,18 +2297,20 @@
             ctx.fillText(`#${idx + 1}`, px + 7, ly + laneH * 0.45);
             ctx.fillStyle = layer.muted ? '#475569' : '#cbd5e1';
             ctx.font = '8px sans-serif';
-            ctx.fillText(`${String(layer.name).slice(0, 8)} /${layer.n}`, px + 7, ly + laneH * 0.86);
+            ctx.fillText(`${String(layer.name).slice(0, 6)} ${layer.vertices.length}/${layer.n}`, px + 7, ly + laneH * 0.86);
 
             // Step cells: faint track, lit cells where the rhythm hits
             const eff = getEffectiveVertices(layer);
-            const hitCols = new Set(eff.map((a) => Math.round(a * cols) % cols));
-            for (let t = 0; t < cols; t++) {
-              const cxCell = gridX + t * cellW;
+            const laneN = Math.max(1, layer.n);
+            const laneCellW = gridW / laneN;
+            const hitCols = new Set(eff.map((a) => Math.round(a * laneN) % laneN));
+            for (let t = 0; t < laneN; t++) {
+              const cxCell = gridX + t * laneCellW;
               const hit = hitCols.has(t);
               ctx.fillStyle = hit
                 ? hexToRgba(layer.color, layer.muted ? 0.25 : isActive ? 0.95 : 0.75)
                 : 'rgba(255,255,255,0.05)';
-              const cw = Math.max(2, cellW - 2);
+              const cw = Math.max(2, laneCellW - 2);
               const ch = hit ? laneH - 8 : Math.max(3, laneH - 14);
               ctx.fillRect(cxCell + 1, ly + (laneH - ch) / 2, cw, ch);
             }
