@@ -1646,6 +1646,69 @@
         };
       }
 
+      // SEQ panel layout: full width, shared by drawing and tap input.
+      function getSeqLayout() {
+        if (!view.showSeq || !layers.length) return null;
+        const { w, h } = getStageGeom();
+        const pad = 8;
+        const inspOpen = inspectorBarEl.classList.contains('open');
+        const bottomClear = inspOpen ? (w <= 720 ? 104 : 68) : 10;
+        const panelW = w - pad * 2;
+        const headerH = 22;
+        const laneH = Math.max(24, Math.min(32, Math.floor((Math.min(h * 0.38, 240) - 6) / layers.length)));
+        const bodyH = layers.length * laneH + 6;
+        const px = pad;
+        const py = Math.max(pad + 46, h - (bodyH + headerH) - bottomClear);
+        const rawLcm = computeCycleLcm(layers);
+        const cols = Math.min(48, Math.max(4, rawLcm));
+        const labelW = 62;
+        const gridX = px + labelW;
+        const gridW = Math.max(80, panelW - labelW - 8);
+        return { w, h, pad, panelW, headerH, laneH, bodyH, px, py, rawLcm, cols, labelW, gridX, gridW, cellW: gridW / cols };
+      }
+
+      function seqHitTest(clientX, clientY) {
+        const L = getSeqLayout();
+        if (!L) return null;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        if (x < L.px || x > L.px + L.panelW || y < L.py || y > L.py + L.headerH + L.bodyH) return null;
+        if (y < L.py + L.headerH || x < L.gridX) return { type: 'seqPanel' };
+        const laneIdx = Math.floor((y - L.py - L.headerH - 3) / L.laneH);
+        if (laneIdx < 0 || laneIdx >= layers.length) return { type: 'seqPanel' };
+        const col = Math.max(0, Math.min(L.cols - 1, Math.floor((x - L.gridX) / L.cellW)));
+        return { type: 'seqCell', layerId: layers[laneIdx].id, col, cols: L.cols };
+      }
+
+      function toggleSeqStep(layerId, col, cols) {
+        const layer = layers.find((l) => l.id === layerId);
+        if (!layer) return;
+        activeLayerId = layer.id;
+        // Snap tapped column to this rhythm's nearest step.
+        const stepIdx = ((Math.round((col / cols) * layer.n) % layer.n) + layer.n) % layer.n;
+        const effAngle = stepIdx / layer.n;
+        const eff = getEffectiveVertices(layer);
+        const existing = eff.findIndex((a) => angularDist01(a, effAngle) < 0.45 / layer.n);
+        if (existing >= 0) {
+          if (layer.vertices.length <= 1) { showToast('Keep at least 1 step'); refreshUI(); return; }
+          pushUndo();
+          layer.vertices.splice(existing, 1);
+          safeVibrate(12);
+        } else {
+          if (layer.vertices.length >= layer.n) { refreshUI(); return; }
+          pushUndo();
+          const raw = norm01(effAngle - (layer.phase / layer.n + layer.phaseFrac));
+          layer.vertices.push(raw);
+          layer.vertices.sort((a, b) => a - b);
+          playVoice(layer.voice, 0.8);
+          safeVibrate(8);
+        }
+        view.flashSeqLayerId = layer.id;
+        view.flashSeqUntil = performance.now() + 250;
+        refreshUI();
+      }
+
       function angleToXY(cx, cy, r, angle01) {
         const rad = angle01 * Math.PI * 2 - Math.PI / 2;
         return { x: cx + Math.cos(rad) * r, y: cy + Math.sin(rad) * r };
@@ -1733,6 +1796,11 @@
 
         if (pointers.size === 1) {
           multiTouchSeen = false;
+          const seqHit = seqHitTest(e.clientX, e.clientY);
+          if (seqHit) {
+            pointers.get(e.pointerId).seqHit = seqHit;
+            return;
+          }
           const hit = hitTest(e.clientX, e.clientY);
           if (hit.type === 'vertex') {
             const layer = layers.find((l) => l.id === hit.layerId);
@@ -1833,6 +1901,14 @@
           return;
         }
         dragState = null;
+
+        if (p.seqHit) {
+          if (!multiTouchSeen && !p.moved && p.seqHit.type === 'seqCell') {
+            toggleSeqStep(p.seqHit.layerId, p.seqHit.col, p.seqHit.cols);
+          }
+          tapMemory.time = 0;
+          return;
+        }
 
         if (multiTouchSeen || p.moved) return;
 
@@ -2160,22 +2236,9 @@
         // Step Sequencer View:
         // one lane per rhythm, in layer order (top = outermost ring),
         // columns = one full cycle (LCM of n, capped for readability).
-        if (view.showSeq && layers.length) {
-          const pad = 10;
-          const inspOpen = inspectorBarEl.classList.contains('open');
-          const bottomClear = inspOpen ? (w <= 720 ? 104 : 68) : 14;
-          const panelW = Math.min(340, Math.max(210, w - 20));
-          const headerH = 22;
-          const laneH = Math.max(20, Math.min(28, Math.floor((Math.min(h * 0.36, 220) - 6) / layers.length)));
-          const bodyH = layers.length * laneH + 6;
-          const px = w - panelW - pad;
-          const py = Math.max(pad + 46, h - (bodyH + headerH) - bottomClear);
-          const rawLcm = computeCycleLcm(layers);
-          const cols = Math.min(48, Math.max(4, rawLcm));
-          const labelW = 62;
-          const gridX = px + labelW;
-          const gridW = Math.max(80, panelW - labelW - 8);
-          const cellW = gridW / cols;
+        const seqL = getSeqLayout();
+        if (seqL) {
+          const { panelW, headerH, laneH, bodyH, px, py, rawLcm, cols, gridX, gridW, cellW } = seqL;
 
           ctx.save();
           ctx.fillStyle = 'rgba(10, 14, 22, 0.88)';
@@ -2189,7 +2252,7 @@
           ctx.textAlign = 'left';
           ctx.textBaseline = 'alphabetic';
           const lcmLabel = rawLcm > cols ? `${rawLcm} (${cols}-step view)` : `${rawLcm}`;
-          ctx.fillText(`SEQ · cycle ${lcmLabel} steps`, px + 10, py + 14);
+          ctx.fillText(`SEQ · cycle ${lcmLabel} steps · tap cells to toggle ON/OFF`, px + 10, py + 14);
 
           // Beat gridlines (quarters of the cycle)
           for (let t = 0; t <= cols; t++) {
