@@ -91,6 +91,7 @@
       overflow: hidden;
       justify-content: flex-start;
     }
+    .tb-random-btn { padding: 0 8px; font-size: 14px; }
     .tb-sample-label {
       overflow: hidden;
       text-overflow: ellipsis;
@@ -495,6 +496,7 @@
       padding: 0;
     }
     .insp-step button:active { background: rgba(255, 255, 255, 0.16); }
+    .insp-step button:disabled { opacity: 0.3; cursor: not-allowed; }
     .insp-val {
       min-width: 24px;
       text-align: center;
@@ -503,6 +505,14 @@
       font-variant-numeric: tabular-nums;
       padding: 0 2px;
     }
+    .insp-name {
+      width: 96px; height: 28px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16); background: #131a27;
+      color: var(--text); font-size: 11px; font-weight: 700;
+      padding: 0 10px; outline: none; user-select: text;
+    }
+    .insp-name:focus { border-color: var(--accent); }
+    .insp-rval { min-width: 30px; font-size: 10px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
     .insp-select {
       height: 28px;
       border-radius: 999px;
@@ -576,6 +586,7 @@
         min-width: 20px;
         font-size: 10px;
       }
+      .insp-name { width: 82px; height: 26px; font-size: 10px; }
       .insp-select {
         height: 26px;
         font-size: 10px;
@@ -627,6 +638,7 @@
       <span class="tb-sample-label" id="sampleBtnLabel">Sample</span>
       <span style="font-size:9px;color:var(--muted);">▾</span>
     </button>
+    <button class="tb-btn tb-random-btn" id="randomBtn" title="Load a random sample" aria-label="Load a random sample">🎲</button>
     <div class="tb-group" title="BPM">
       <span class="tb-label">BPM</span>
       <div class="tb-stepper">
@@ -643,7 +655,7 @@
         <button id="swingPlus" aria-label="Increase Swing">+</button>
       </div>
     </div>
-    <button class="tb-btn" id="dftToggleBtn" title="Toggle DFT Composite Spectrum" aria-label="Toggle DFT Spectrum">DFT</button>
+    <button class="tb-btn active" id="seqToggleBtn" title="Toggle step sequencer view" aria-label="Toggle step sequencer view" aria-pressed="true">SEQ</button>
   </header>
 
   <div class="sample-popover" id="samplePopover" role="dialog" aria-label="Patterns and Samples">
@@ -757,6 +769,17 @@
         return `${Math.max(0, Math.min(50, val))}%`;
       }
 
+      function escapeHtml(v) {
+        return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // R (radius) auto-snaps to fixed 0.05 intervals: 0.30, 0.35, ... 1.05
+      const R_SNAP = 0.05;
+      function snapRadius(v) {
+        const snapped = Math.round((Number(v) || 0.75) / R_SNAP) * R_SNAP;
+        return Math.round(Math.max(0.30, Math.min(1.05, snapped)) * 100) / 100;
+      }
+
       function pickRimCandidate(x, y, cx, cy, baseR, targetLayers, activeId, thresholdPx = 13) {
         let best = null;
         for (let i = targetLayers.length - 1; i >= 0; i--) {
@@ -812,11 +835,9 @@
       const view = {
         zoom: 1,
         snap: true,
-        showDFT: false,
-        dftHistory: [],
-        lastDftSampleAt: 0,
-        flashDftLayerId: null,
-        flashDftUntil: 0,
+        showSeq: true,
+        flashSeqLayerId: null,
+        flashSeqUntil: 0,
       };
 
       // ============================================================
@@ -851,12 +872,11 @@
           ghostUntil: 0,
           pulseUntil: 0,
           zIndex: layers.length,
-          dftLane: layers.length + 1,
         };
       }
 
       function syncLayerOrderMeta() {
-        layers.forEach((l, i) => { l.zIndex = i; l.dftLane = i + 1; });
+        layers.forEach((l, i) => { l.zIndex = i; });
       }
 
       function getActiveLayer() {
@@ -888,20 +908,6 @@
         return layer.vertices.map((a) => norm01(a + shift));
       }
 
-      function computeHarmonics(layer) {
-        const eff = getEffectiveVertices(layer);
-        const mags = [];
-        for (let m = 1; m <= 6; m++) {
-          let re = 0, im = 0;
-          eff.forEach((a) => {
-            const ang = 2 * Math.PI * m * a;
-            re += Math.cos(ang);
-            im -= Math.sin(ang);
-          });
-          mags.push(eff.length ? Math.hypot(re, im) / eff.length : 0);
-        }
-        return mags;
-      }
 
       // ============================================================
       // 4. Web Audio API Synthesizer
@@ -1019,7 +1025,8 @@
       const patternListEl = document.getElementById('patternList');
       const patternCountMeta = document.getElementById('patternCountMeta');
       const patternNameInput = document.getElementById('patternNameInput');
-      const dftToggleBtn = document.getElementById('dftToggleBtn');
+      const seqToggleBtn = document.getElementById('seqToggleBtn');
+      const randomBtn = document.getElementById('randomBtn');
       const layerHudEl = document.getElementById('layerHud');
       const inspectorBarEl = document.getElementById('inspectorBar');
       const toastEl = document.getElementById('toast');
@@ -1059,7 +1066,6 @@
           ghostUntil: 0,
           pulseUntil: 0,
           zIndex: id - 1,
-          dftLane: id,
         });
 
         return [
@@ -1249,6 +1255,16 @@
         applyPatternEntry(chosen, { recordUndo: false, notify: true, closePop: false });
       }
 
+      // Small dice button: re-run the random sample load (never the current one if avoidable)
+      function loadRandomPatternNow() {
+        const pool = savedPatterns.length > 0 ? savedPatterns : buildStarterPatterns();
+        if (!pool.length) return;
+        const candidates = pool.length >= 2 ? pool.filter((p) => p.name !== currentPatternName) : pool;
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+        try { localStorage.setItem(LAST_STARTUP_KEY, chosen.name); } catch (_) {}
+        applyPatternEntry(chosen, { recordUndo: true, notify: true, closePop: true });
+      }
+
       function saveCurrentPattern() {
         let name = (patternNameInput.value || '').trim();
         if (!name) {
@@ -1318,16 +1334,32 @@
       // ============================================================
       // 7. Top-Left Layer HUD & Bottom Floating Inspector Bar
       // ============================================================
-      function flashDftLane(layerId) {
-        view.flashDftLayerId = layerId;
-        view.flashDftUntil = performance.now() + 900;
+      function flashSeqLane(layerId) {
+        view.flashSeqLayerId = layerId;
+        view.flashSeqUntil = performance.now() + 900;
       }
 
+      // Reorder layers; graph ring positions follow the order:
+      // the existing radius slots are kept as a set and reassigned
+      // outermost-first, so the top rhythm is the outermost ring.
       function applyLayerOrder(newOrderIds, highlightId = null) {
+        const radiusSlots = layers.map((l) => snapRadius(l.radius)).sort((a, b) => b - a);
         layers = newOrderIds.map((id) => layers.find((l) => l.id === id)).filter(Boolean);
+        layers.forEach((l, i) => { if (radiusSlots[i] != null) l.radius = radiusSlots[i]; });
         syncLayerOrderMeta();
         renderLayerHUD({ flashId: highlightId });
-        flashDftLane(highlightId);
+        renderInspectorBar();
+        flashSeqLane(highlightId);
+      }
+
+      function moveLayer(layerId, dir) {
+        const idx = layers.findIndex((l) => l.id === layerId);
+        const to = idx + dir;
+        if (idx < 0 || to < 0 || to >= layers.length) return;
+        pushUndo();
+        const ids = layers.map((l) => l.id);
+        [ids[idx], ids[to]] = [ids[to], ids[idx]];
+        applyLayerOrder(ids, layerId);
       }
 
       function renderLayerHUD({ flashId = null } = {}) {
@@ -1447,9 +1479,18 @@
         inspectorBarEl.classList.add('open');
         const autoTxt = layer.autoPhaseStep === 0 ? '0' : `${layer.autoPhaseStep > 0 ? '+' : ''}${layer.autoPhaseStep}`;
         const canDelete = layers.length > 1;
+        const layerIdx = layers.findIndex((l) => l.id === layer.id);
 
-        // Order: k stepper FIRST on the left, then n stepper, Phase, Auto, Voice, R, M, Delete, Undo
+        // Order: rhythm name (editable), reorder up/down, k, n, Phase, Auto, Voice, R, M, Delete, Undo
         inspectorBarEl.innerHTML = `
+          <div class="insp-item">
+            <span class="insp-lbl" style="color:${layer.color}">●</span>
+            <input class="insp-name" id="iName" type="text" value="${escapeHtml(layer.name)}" maxlength="24" aria-label="Rhythm name" title="Rhythm name (tap to rename)" />
+            <div class="insp-step">
+              <button id="iMoveUp" aria-label="Move rhythm up (ring moves outward)" title="Move up - ring position follows" ${layerIdx <= 0 ? 'disabled' : ''}>↑</button>
+              <button id="iMoveDown" aria-label="Move rhythm down (ring moves inward)" title="Move down - ring position follows" ${layerIdx >= layers.length - 1 ? 'disabled' : ''}>↓</button>
+            </div>
+          </div>
           <div class="insp-item">
             <span class="insp-lbl">k</span>
             <div class="insp-step">
@@ -1489,7 +1530,8 @@
           </div>
           <div class="insp-item">
             <span class="insp-lbl">R</span>
-            <input class="insp-range" type="range" id="iRadius" min="0.28" max="1.05" step="0.02" value="${layer.radius}" aria-label="Radius" />
+            <input class="insp-range" type="range" id="iRadius" min="0.30" max="1.05" step="0.05" value="${snapRadius(layer.radius)}" aria-label="Radius (snaps every 0.05)" title="Radius - auto-snaps every 0.05" />
+            <span class="insp-rval" id="iRadiusVal">${snapRadius(layer.radius).toFixed(2)}</span>
           </div>
           <div class="insp-item" style="gap:4px;">
             <button class="insp-icon-btn ${layer.muted ? 'muted' : ''}" id="iMute" title="Mute" aria-label="Mute layer">M</button>
@@ -1497,6 +1539,22 @@
             <button class="insp-icon-btn" id="iUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↩</button>
           </div>
         `;
+
+        const nameInput = document.getElementById('iName');
+        nameInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+        nameInput.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
+        });
+        nameInput.oninput = (e) => { layer.name = e.target.value; };
+        nameInput.onchange = (e) => {
+          const v = e.target.value.trim();
+          layer.name = v || `Layer ${layer.id}`;
+          refreshUI();
+          showToast(`♪ ${layer.name}`);
+        };
+        document.getElementById('iMoveUp').onclick = () => moveLayer(layer.id, -1);
+        document.getElementById('iMoveDown').onclick = () => moveLayer(layer.id, 1);
 
         const triggerGhost = () => {
           layer.ghostVertices = getEffectiveVertices(layer);
@@ -1549,7 +1607,9 @@
           playVoice(layer.voice, 0.9);
         };
         document.getElementById('iRadius').oninput = (e) => {
-          layer.radius = parseFloat(e.target.value);
+          layer.radius = snapRadius(parseFloat(e.target.value));
+          e.target.value = layer.radius;
+          document.getElementById('iRadiusVal').textContent = layer.radius.toFixed(2);
         };
         document.getElementById('iMute').onclick = () => {
           layer.muted = !layer.muted;
@@ -1858,6 +1918,7 @@
       });
       document.getElementById('closePopoverBtn').addEventListener('click', () => setPopoverOpen(false));
       document.getElementById('savePatternBtn').addEventListener('click', saveCurrentPattern);
+      randomBtn.addEventListener('click', (e) => { e.stopPropagation(); loadRandomPatternNow(); });
       patternNameInput.addEventListener('keydown', (e) => {
         e.stopPropagation();
         if (e.key === 'Enter') { e.preventDefault(); saveCurrentPattern(); }
@@ -1894,9 +1955,10 @@
         document.getElementById('swingVal').textContent = formatSwingText(transport.swing);
       };
 
-      dftToggleBtn.addEventListener('click', () => {
-        view.showDFT = !view.showDFT;
-        dftToggleBtn.classList.toggle('active', view.showDFT);
+      seqToggleBtn.addEventListener('click', () => {
+        view.showSeq = !view.showSeq;
+        seqToggleBtn.classList.toggle('active', view.showSeq);
+        seqToggleBtn.setAttribute('aria-pressed', String(view.showSeq));
       });
 
       window.addEventListener('keydown', (e) => {
@@ -1911,7 +1973,7 @@
       });
 
       // ============================================================
-      // 11. Render Loop + Auto-Phase + LCM DFT Waterfall
+      // 11. Render Loop + Auto-Phase + Step Sequencer View
       // ============================================================
       function resize() {
         const dpr = window.devicePixelRatio || 1;
@@ -2095,31 +2157,25 @@
           }
         }
 
-        // LCM DFT Waterfall Panel
-        if (view.showDFT) {
-          if (now - view.lastDftSampleAt > 120) {
-            view.lastDftSampleAt = now;
-            const snap = new Map();
-            layers.forEach((l) => snap.set(l.id, computeHarmonics(l)));
-            view.dftHistory.push(snap);
-            if (view.dftHistory.length > 24) view.dftHistory.shift();
-          }
-
+        // Step Sequencer View:
+        // one lane per rhythm, in layer order (top = outermost ring),
+        // columns = one full cycle (LCM of n, capped for readability).
+        if (view.showSeq && layers.length) {
           const pad = 10;
           const inspOpen = inspectorBarEl.classList.contains('open');
-          const bottomClear = inspOpen ? (w <= 720 ? 96 : 68) : 14;
-          const panelW = Math.min(320, Math.max(190, w - 20));
+          const bottomClear = inspOpen ? (w <= 720 ? 104 : 68) : 14;
+          const panelW = Math.min(340, Math.max(210, w - 20));
           const headerH = 22;
-          const mixH = 28;
-          const maxBodyH = Math.min(h * 0.34, 210);
-          const laneH = Math.max(18, Math.min(26, Math.floor((maxBodyH - mixH - 6) / Math.max(layers.length, 1))));
-          const bodyH = Math.min(maxBodyH, mixH + layers.length * laneH + 6);
+          const laneH = Math.max(20, Math.min(28, Math.floor((Math.min(h * 0.36, 220) - 6) / layers.length)));
+          const bodyH = layers.length * laneH + 6;
           const px = w - panelW - pad;
-          const py = Math.max(pad, h - (bodyH + headerH) - bottomClear);
+          const py = Math.max(pad + 46, h - (bodyH + headerH) - bottomClear);
           const rawLcm = computeCycleLcm(layers);
-          const drawTicks = Math.min(64, Math.max(4, rawLcm));
-          const gridX = px + 60;
-          const gridW = Math.max(80, panelW - 68);
+          const cols = Math.min(48, Math.max(4, rawLcm));
+          const labelW = 62;
+          const gridX = px + labelW;
+          const gridW = Math.max(80, panelW - labelW - 8);
+          const cellW = gridW / cols;
 
           ctx.save();
           ctx.fillStyle = 'rgba(10, 14, 22, 0.88)';
@@ -2130,16 +2186,15 @@
 
           ctx.fillStyle = '#e2e8f0';
           ctx.font = 'bold 10px sans-serif';
-          const lcmLabel = rawLcm > 64 ? `${rawLcm} (64-step view)` : `${rawLcm}`;
-          ctx.fillText(`LCM: ${lcmLabel} · DFT Composite Spectrum`, px + 10, py + 14);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          const lcmLabel = rawLcm > cols ? `${rawLcm} (${cols}-step view)` : `${rawLcm}`;
+          ctx.fillText(`SEQ · cycle ${lcmLabel} steps`, px + 10, py + 14);
 
-          ctx.beginPath();
-          ctx.rect(px + 2, py + headerH, panelW - 4, bodyH - 2);
-          ctx.clip();
-
-          for (let t = 0; t <= drawTicks; t++) {
-            const gx = gridX + (t / drawTicks) * gridW;
-            const isMajor = (drawTicks % 4 === 0 && t % (drawTicks / 4) === 0) || t === 0 || t === drawTicks;
+          // Beat gridlines (quarters of the cycle)
+          for (let t = 0; t <= cols; t++) {
+            const gx = gridX + t * cellW;
+            const isMajor = t === 0 || t === cols || (cols % 4 === 0 && t % (cols / 4) === 0);
             ctx.beginPath();
             ctx.moveTo(gx, py + headerH + 1);
             ctx.lineTo(gx, py + headerH + bodyH - 2);
@@ -2148,56 +2203,10 @@
             ctx.stroke();
           }
 
-          // Top MIX lane
-          const mixY = py + headerH + 2;
-          ctx.fillStyle = 'rgba(255,255,255,0.04)';
-          ctx.fillRect(px + 4, mixY, panelW - 8, mixH - 2);
-          ctx.fillStyle = '#cbd5e1';
-          ctx.font = 'bold 9px sans-serif';
-          ctx.fillText('MIX', px + 10, mixY + 11);
-          ctx.fillStyle = '#64748b';
-          ctx.font = '8px sans-serif';
-          ctx.fillText('Energy', px + 10, mixY + 21);
-
-          const activeLayers = layers.filter((l) => !l.muted);
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          activeLayers.forEach((layer) => {
-            const eff = getEffectiveVertices(layer);
-            const strength = layer.id === activeLayerId ? 0.82 : 0.58;
-            const barH = Math.max(4, (mixH - 8) * (0.45 + 0.55 * (eff.length / Math.max(1, layer.n))));
-            eff.forEach((a) => {
-              const vx = gridX + a * gridW;
-              ctx.fillStyle = hexToRgba(layer.color, strength * 0.55);
-              ctx.fillRect(vx - 1.5, mixY + mixH - 4 - barH, 3, barH);
-            });
-          });
-          if (activeLayers.length) {
-            ctx.beginPath();
-            for (let s = 0; s <= 48; s++) {
-              const t01 = s / 48;
-              let energy = 0;
-              activeLayers.forEach((layer) => {
-                const mags = computeHarmonics(layer);
-                for (let m = 0; m < 6; m++) energy += mags[m] * (0.5 + 0.5 * Math.cos(2 * Math.PI * (m + 1) * t01));
-              });
-              const norm = Math.min(1, energy / (activeLayers.length * 2.4));
-              const wx = gridX + t01 * gridW;
-              const wy = mixY + mixH - 4 - norm * (mixH - 8);
-              if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
-            }
-            ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-          }
-          ctx.restore();
-
-          // Individual layer lanes
           layers.forEach((layer, idx) => {
-            const ly = mixY + mixH + idx * laneH;
+            const ly = py + headerH + 3 + idx * laneH;
             const isActive = layer.id === activeLayerId;
-            const isFlashing = layer.id === view.flashDftLayerId && now < view.flashDftUntil;
-
+            const isFlashing = layer.id === view.flashSeqLayerId && now < view.flashSeqUntil;
             if (isFlashing) {
               ctx.fillStyle = hexToRgba(layer.color, 0.28);
               ctx.fillRect(px + 2, ly, panelW - 4, laneH - 1);
@@ -2205,37 +2214,27 @@
               ctx.fillStyle = 'rgba(56, 189, 248, 0.09)';
               ctx.fillRect(px + 2, ly, panelW - 4, laneH - 1);
             }
-
+            // Lane label: order number + rhythm name + n
             ctx.fillStyle = layer.muted ? '#64748b' : layer.color;
             ctx.font = 'bold 9px sans-serif';
-            ctx.fillText(`#${layer.dftLane}`, px + 7, ly + laneH * 0.45);
+            ctx.fillText(`#${idx + 1}`, px + 7, ly + laneH * 0.45);
             ctx.fillStyle = layer.muted ? '#475569' : '#cbd5e1';
             ctx.font = '8px sans-serif';
-            ctx.fillText(`${layer.name.slice(0, 7)} /${layer.n}`, px + 7, ly + laneH * 0.84);
+            ctx.fillText(`${String(layer.name).slice(0, 8)} /${layer.n}`, px + 7, ly + laneH * 0.86);
 
-            const recent = view.dftHistory.slice(-8);
-            recent.forEach((snap, hIdx) => {
-              const mags = snap.get(layer.id);
-              if (!mags) return;
-              const alpha = ((hIdx + 1) / recent.length) * (layer.muted ? 0.06 : 0.16);
-              const bw = gridW / 6;
-              ctx.fillStyle = hexToRgba(layer.color, alpha);
-              for (let m = 0; m < 6; m++) {
-                const bh = Math.max(1, mags[m] * (laneH - 6));
-                ctx.fillRect(gridX + m * bw + 1, ly + laneH - 3 - bh, Math.max(2, bw - 3), bh);
-              }
-            });
-
-            getEffectiveVertices(layer).forEach((a) => {
-              const vx = gridX + a * gridW;
-              ctx.save();
-              ctx.globalAlpha = layer.muted ? 0.25 : (isActive ? 1.0 : 0.86);
-              ctx.fillStyle = layer.color;
-              const tw = isActive ? 3.5 : 2.6;
-              ctx.fillRect(vx - tw / 2, ly + 2.5, tw, laneH - 5);
-              ctx.restore();
-            });
-
+            // Step cells: faint track, lit cells where the rhythm hits
+            const eff = getEffectiveVertices(layer);
+            const hitCols = new Set(eff.map((a) => Math.round(a * cols) % cols));
+            for (let t = 0; t < cols; t++) {
+              const cxCell = gridX + t * cellW;
+              const hit = hitCols.has(t);
+              ctx.fillStyle = hit
+                ? hexToRgba(layer.color, layer.muted ? 0.25 : isActive ? 0.95 : 0.75)
+                : 'rgba(255,255,255,0.05)';
+              const cw = Math.max(2, cellW - 2);
+              const ch = hit ? laneH - 8 : Math.max(3, laneH - 14);
+              ctx.fillRect(cxCell + 1, ly + (laneH - ch) / 2, cw, ch);
+            }
             ctx.fillStyle = 'rgba(255,255,255,0.06)';
             ctx.fillRect(px + 4, ly + laneH - 1, panelW - 8, 1);
           });
