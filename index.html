@@ -313,7 +313,7 @@
       justify-content: center;
     }
 
-    /* Top-Left Floating Layer HUD */
+    /* Top area: patterns (left) + selected-loop parameters (right) */
     .layer-hud {
       position: fixed;
       top: calc(var(--topbar-h) + 10px);
@@ -323,7 +323,8 @@
       flex-direction: column;
       gap: 5px;
       pointer-events: none;
-      max-width: min(62vw, 290px);
+      width: min(42vw, 250px);
+      max-width: min(42vw, 250px);
     }
     .hud-chip {
       pointer-events: auto;
@@ -371,7 +372,7 @@
       flex-shrink: 0;
     }
     .hud-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .hud-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 102px; font-weight: 600; }
+    .hud-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72px; font-weight: 600; }
     .hud-meta { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .hud-badge {
       padding: 1px 4px;
@@ -425,25 +426,27 @@
       border-style: solid;
     }
 
-    /* Bottom Floating Inspector Bar */
+    /* Top-Right Floating Inspector (selected loop parameters) */
     .inspector-bar {
       position: fixed;
-      left: 50%;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      transform: translateX(-50%) translateY(18px);
-      max-width: calc(100vw - 16px);
+      right: 10px;
+      top: calc(var(--topbar-h) + 10px);
+      transform: translateY(-8px);
+      width: min(54vw, 360px);
+      max-width: min(54vw, 360px);
       z-index: 45;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
-      border-radius: 999px;
+      padding: 8px;
+      border-radius: 16px;
       background: var(--surface-strong);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
-      overflow-x: auto;
-      overflow-y: hidden;
+      overflow: visible;
       overscroll-behavior: contain;
       scrollbar-width: none;
       opacity: 0;
@@ -454,7 +457,7 @@
     .inspector-bar.open {
       opacity: 1;
       pointer-events: auto;
-      transform: translateX(-50%) translateY(0);
+      transform: translateY(0);
     }
 
     .insp-item {
@@ -562,15 +565,24 @@
 
     @media (max-width: 720px) {
       .inspector-bar {
-        width: calc(100vw - 12px);
-        max-width: calc(100vw - 12px);
-        border-radius: 16px;
+        right: 6px;
+        top: calc(var(--topbar-h) + 6px);
+        width: calc(56vw - 6px);
+        max-width: calc(56vw - 6px);
+        border-radius: 14px;
         flex-wrap: wrap;
         justify-content: center;
-        overflow-x: visible;
-        gap: 6px;
-        padding: 8px;
+        gap: 5px;
+        padding: 6px;
       }
+      .layer-hud {
+        left: 6px;
+        top: calc(var(--topbar-h) + 6px);
+        width: calc(44vw - 10px);
+        max-width: calc(44vw - 10px);
+      }
+      .hud-name { max-width: 54px; }
+      .hud-chip { padding: 3px 5px 3px 3px; gap: 3px; font-size: 10px; }
       .insp-item {
         padding-right: 4px;
         border-right: none;
@@ -1332,7 +1344,7 @@
       }
 
       // ============================================================
-      // 7. Top-Left Layer HUD & Bottom Floating Inspector Bar
+      // 7. Top-Left Layer HUD & Top-Right Inspector
       // ============================================================
       function flashSeqLane(layerId) {
         view.flashSeqLayerId = layerId;
@@ -1641,7 +1653,7 @@
           w,
           h,
           cx: w / 2,
-          cy: h / 2 - (inspectorBarEl.classList.contains('open') ? 16 : 0),
+          cy: h / 2 + 18,
           baseR: Math.min(w, h) * 0.39 * view.zoom,
         };
       }
@@ -1652,7 +1664,7 @@
         const { w, h } = getStageGeom();
         const pad = 8;
         const inspOpen = inspectorBarEl.classList.contains('open');
-        const bottomClear = inspOpen ? (w <= 720 ? 104 : 68) : 10;
+        const bottomClear = 10; // inspector moved to top-right
         const panelW = w - pad * 2;
         const headerH = 22;
         const laneH = Math.max(24, Math.min(32, Math.floor((Math.min(h * 0.38, 240) - 6) / layers.length)));
