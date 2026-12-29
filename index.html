@@ -299,6 +299,7 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .pattern-fav-btn { background:none;border:none;color:#fbbf24;font-size:18px;padding:6px 8px;cursor:pointer; }
     .pattern-del-btn {
       width: 24px;
       height: 24px;
@@ -1441,16 +1442,22 @@
         ['Math & Minimal', ['Phase Drift','Reich Clapping','Polyrhythm 3:4:5','Prime Cycles 5:7:11','Fibonacci Spiral','Euclidean Garden','Math Rock','Polymeter Mesh']],
       ];
       function genreOf(name){ for (const [g,names] of GENRES) if (names.includes(name)) return g; return 'My Patterns'; }
+      let favorites = new Set(JSON.parse(localStorage.getItem('pl_favorites_v1')||'[]'));
+      function toggleFavorite(name){
+        favorites.has(name) ? favorites.delete(name) : favorites.add(name);
+        try{localStorage.setItem('pl_favorites_v1',JSON.stringify([...favorites]));}catch(_){}
+        renderPatternList();
+      }
       function renderPatternList() {
         patternCountMeta.textContent = `${savedPatterns.length}`;
         patternListEl.innerHTML = '';
         const grouped = [...savedPatterns].sort((a,b)=>{
           const order = [...GENRES.map(g=>g[0]),'My Patterns'];
-          return order.indexOf(genreOf(a.name)) - order.indexOf(genreOf(b.name));
+          const fa=favorites.has(a.name)?0:1, fb=favorites.has(b.name)?0:1; if(fa!==fb) return fa-fb; return order.indexOf(genreOf(a.name)) - order.indexOf(genreOf(b.name));
         });
         let lastGenre = null;
         grouped.forEach((p) => {
-          const g = genreOf(p.name);
+          const g = favorites.has(p.name) ? '★ Favorites' : genreOf(p.name);
           if (g !== lastGenre) { lastGenre = g; const h=document.createElement('div'); h.className='genre-head'; h.textContent=g; patternListEl.appendChild(h); }
           const row = document.createElement('div');
           row.className = 'pattern-row' + (p.name === currentPatternName ? ' current' : '');
@@ -1463,12 +1470,12 @@
               <div class="pattern-sub">${FEATURES[p.name]||''} · ${bpm} BPM</div>
             </div>
             <button class="pattern-load-btn" data-action="load">Load</button>
-            <button class="pattern-del-btn" data-action="del" title="Delete">×</button>
+            <button class="pattern-fav-btn" data-action="fav" title="Favorite">${favorites.has(p.name)?'★':'☆'}</button>
           `;
           row.addEventListener('click', (e) => {
-            if (e.target.dataset.action === 'del') {
+            if (e.target.dataset.action === 'fav') {
               e.stopPropagation();
-              deletePattern(p.name);
+              toggleFavorite(p.name);
               return;
             }
             applyPatternEntry(p);
