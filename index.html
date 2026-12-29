@@ -1812,12 +1812,10 @@
         const bodyH = layers.length * laneH + 6;
         const px = pad;
         const py = Math.max(pad + 46, h - (bodyH + headerH) - bottomClear);
-        const rawLcm = computeCycleLcm(layers);
-        const cols = Math.min(48, Math.max(4, rawLcm));
         const labelW = 62;
         const gridX = px + labelW;
         const gridW = Math.max(80, panelW - labelW - 8);
-        return { w, h, pad, panelW, headerH, laneH, bodyH, px, py, rawLcm, cols, labelW, gridX, gridW, cellW: gridW / cols };
+        return { w, h, pad, panelW, headerH, laneH, bodyH, px, py, labelW, gridX, gridW };
       }
 
       function seqHitTest(clientX, clientY) {
@@ -1830,8 +1828,9 @@
         if (y < L.py + L.headerH || x < L.gridX) return { type: 'seqPanel' };
         const laneIdx = Math.floor((y - L.py - L.headerH - 3) / L.laneH);
         if (laneIdx < 0 || laneIdx >= layers.length) return { type: 'seqPanel' };
-        const col = Math.max(0, Math.min(L.cols - 1, Math.floor((x - L.gridX) / L.cellW)));
-        return { type: 'seqCell', layerId: layers[laneIdx].id, col, cols: L.cols };
+        const n = layers[laneIdx].n;
+        const col = Math.max(0, Math.min(n - 1, Math.floor((x - L.gridX) / (L.gridW / n))));
+        return { type: 'seqCell', layerId: layers[laneIdx].id, col, cols: n };
       }
 
       function toggleSeqStep(layerId, col, cols) {
@@ -2391,7 +2390,7 @@
         // columns = one full cycle (LCM of n, capped for readability).
         const seqL = getSeqLayout();
         if (seqL) {
-          const { panelW, headerH, laneH, bodyH, px, py, rawLcm, cols, gridX, gridW, cellW } = seqL;
+          const { panelW, headerH, laneH, bodyH, px, py, gridX, gridW } = seqL;
 
           ctx.save();
           ctx.fillStyle = 'rgba(10, 14, 22, 0.88)';
@@ -2404,20 +2403,7 @@
           ctx.font = 'bold 10px sans-serif';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'alphabetic';
-          const lcmLabel = rawLcm > cols ? `${rawLcm} (${cols}-step view)` : `${rawLcm}`;
-          ctx.fillText(`SEQ · cycle ${lcmLabel} steps · tap cells to toggle ON/OFF`, px + 10, py + 14);
-
-          // Beat gridlines (quarters of the cycle)
-          for (let t = 0; t <= cols; t++) {
-            const gx = gridX + t * cellW;
-            const isMajor = t === 0 || t === cols || (cols % 4 === 0 && t % (cols / 4) === 0);
-            ctx.beginPath();
-            ctx.moveTo(gx, py + headerH + 1);
-            ctx.lineTo(gx, py + headerH + bodyH - 2);
-            ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.045)';
-            ctx.lineWidth = isMajor ? 1 : 0.7;
-            ctx.stroke();
-          }
+          ctx.fillText(`SEQ · each lane = its own n steps · tap cells to toggle ON/OFF`, px + 10, py + 14);
 
           layers.forEach((layer, idx) => {
             const ly = py + headerH + 3 + idx * laneH;
@@ -2436,10 +2422,11 @@
             ctx.fillText(`#${idx + 1}`, px + 7, ly + laneH * 0.45);
             ctx.fillStyle = layer.muted ? '#475569' : '#cbd5e1';
             ctx.font = '8px sans-serif';
-            ctx.fillText(`${String(layer.name).slice(0, 8)} /${layer.n}`, px + 7, ly + laneH * 0.86);
+            ctx.fillText(`${String(layer.name).slice(0, 6)} ${layer.vertices.length}/${layer.n}`, px + 7, ly + laneH * 0.86);
 
             // Step cells: faint track, lit cells where the rhythm hits
             const eff = getEffectiveVertices(layer);
+            const cols = layer.n; const cellW = gridW / cols;
             const hitCols = new Set(eff.map((a) => Math.round(a * cols) % cols));
             for (let t = 0; t < cols; t++) {
               const cxCell = gridX + t * cellW;
