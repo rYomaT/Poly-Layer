@@ -1343,6 +1343,12 @@
         }
       }
 
+      function startPlayback(){
+        ensureAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+        transport.playing = true; transport.startTime = performance.now(); transport.lastCycle = 0;
+        const b=document.getElementById('playBtn'); if(b){b.textContent='■ STOP'; b.classList.add('playing');}
+      }
       function applyPatternEntry(entry, { recordUndo = true, notify = true, closePop = true } = {}) {
         if (!entry || !Array.isArray(entry.layers)) return;
         if (recordUndo && layers.length) pushUndo();
@@ -1361,6 +1367,7 @@
         if (closePop) setPopoverOpen(false);
         refreshUI();
         if (notify) showToast(`♪ ${currentPatternName}`);
+        startPlayback();
       }
 
       function loadRandomPatternOnStartup() {
@@ -1424,6 +1431,7 @@
       }
 
 
+      const FEATURES = {'West Africa 12/8':'標準ベル7/12','Bembe 12/8':'コンガの掛け合い','Afrobeat':'シェイカー13/16','Reggae One Drop':'3拍目の間','Son Clave 3-2':'クラーベ基準','Rumba Guaguanco':'キント即興','Highlife':'跳ねるウッド','Kpanlogo':'ガーナ12拍','Agbekor':'エウェ戦舞','Bata Yoruba':'太鼓の会話','Gnawa':'三連のうねり','Amapiano':'ログドラム','Gqom':'硬いキック','Baile Funk':'キック連打','Dancehall':'跳ねるリム','Soca':'カーニバル','Dembow':'Tresillo現代形','Bossa Nova':'swing15%','Tresillo 3+3+2':'最小単位','Cinquillo':'5打セル','Samba':'タンボリン','Fandango':'スペイン12拍','Cumbia':'ウッド刻み','Merengue':'速い2拍子','Salsa':'クラーベ','Mambo':'アクセント','Cha Cha Cha':'チャチャチャ','Tango Milonga':'歩く8分','Bulerias 12':'アクセント移動','Aksak 9/8':'2+2+2+3','Bulgarian 7/8':'2+2+3','Balkan 11/8':'長い周期','Waltz 3/4':'揺れる3拍','Maqsum':'アラブ基本形','Zeibekiko 9/8':'重い9拍','Klezmer Freylekh':'陽気な2拍子','Polka':'跳ねる4拍','Mazurka':'3拍子の訛り','Rupak Tal 7/8':'タブラ7拍','Keherwa 8':'基本8拍','Jhaptal 10':'2+3+2+3','Gamelan':'ゴング長周期','Matsuri Taiko':'大太鼓','Teental 16':'古典16拍','Dhamar 14':'5+2+3+4','Samulnori':'12拍疾走','J Dilla Swing':'swing30%','Funk Pocket':'隙間','House Four Floor':'4つ打ち','Techno Hypnosis':'3と5催眠','Drum and Bass':'174BPM','Boom Bap':'swing22%','Second Line':'パレード','Disco':'オクターブ','UK Garage 2-Step':'swing18%','Dubstep Half-Time':'半分スネア','Trap':'ハット14/16','Drill':'ずれるキック','Jersey Club':'12拍バウンス','Footwork':'160BPM','Phase Drift':'位相ずれ','Reich Clapping':'1つずつずれ','Polyrhythm 3:4:5':'3周期','Prime Cycles 5:7:11':'素数周期','Fibonacci Spiral':'13・8・5・3','Euclidean Garden':'ユークリッド','Math Rock':'7と5','Polymeter Mesh':'16と15'};
       const GENRES = [
         ['Africa & Caribbean', ['West Africa 12/8','Bembe 12/8','Afrobeat','Reggae One Drop','Son Clave 3-2','Rumba Guaguanco','Highlife','Kpanlogo','Agbekor','Bata Yoruba','Gnawa','Amapiano','Gqom','Baile Funk','Dancehall','Soca','Dembow']],
         ['Latin & Brazil', ['Bossa Nova','Tresillo 3+3+2','Cinquillo','Samba','Fandango','Cumbia','Merengue','Salsa','Mambo','Cha Cha Cha','Tango Milonga','Bulerias 12']],
@@ -1452,7 +1460,7 @@
           row.innerHTML = `
             <div class="pattern-info">
               <div class="pattern-name">${p.name}</div>
-              <div class="pattern-sub">${count} ${count === 1 ? 'layer' : 'layers'} · ${bpm} BPM · ${formatSwingText(swing)}</div>
+              <div class="pattern-sub">${FEATURES[p.name]||''} · ${bpm} BPM</div>
             </div>
             <button class="pattern-load-btn" data-action="load">Load</button>
             <button class="pattern-del-btn" data-action="del" title="Delete">×</button>
@@ -2457,6 +2465,8 @@
 
       loadSavedPatternsFromStorage();
       loadRandomPatternOnStartup();
+      startPlayback();
+      window.addEventListener('pointerdown', () => { if (transport.playing) startPlayback(); }, { once: true });
       requestAnimationFrame(tick);
     });
   </script>
