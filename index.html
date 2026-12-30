@@ -714,7 +714,8 @@
       };
 
       const PALETTE = ['#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#22d3ee'];
-      const VOICES = ['Kick', 'Snare', 'Hat', 'Clav', 'Rim', 'Wood', 'Bell', 'Bass', 'Shaker', 'Conga', 'Cowbell', 'Clap', 'Pluck', 'Marimba', 'Sub', 'Drone'];
+      const VOICES = ['Sub', 'Bass', 'Drone', 'Kick', 'Snare', 'Conga', 'Rim', 'Pluck', 'Marimba', 'Cowbell', 'Wood', 'Bell', 'Clav', 'Clap', 'Hat', 'Shaker'];
+      const VOICE_LABELS = { Sub:'Sub · 55Hz A1', Bass:'Bass · 110Hz A2', Drone:'Drone · 110+165Hz', Kick:'Kick · 145→42Hz', Snare:'Snare · 215→92Hz', Conga:'Conga · 320→180Hz', Rim:'Rim · 420Hz', Pluck:'Pluck · 440Hz A4', Marimba:'Marimba · 523Hz C5', Cowbell:'Cowbell · 587+845Hz', Wood:'Wood · 680→520Hz', Bell:'Bell · 880Hz A5', Clav:'Clav · 1650→1100Hz', Clap:'Clap · noise 1500Hz', Hat:'Hat · noise 6000Hz+', Shaker:'Shaker · noise 8000Hz+' };
 
       function safeVibrate(ms) {
         try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
@@ -1420,6 +1421,16 @@
           let added = false;
           starters.forEach((s) => {
             if (!existing.has(s.name)) { savedPatterns.push(s); added = true; }
+            else {
+              const cur = savedPatterns.find((p) => p.name === s.name);
+              cur.layers.forEach((l, i) => {
+                const sl = s.layers[i];
+                if (!sl) return;
+                if (!l.vel || !Object.keys(l.vel).length) { l.vel = sl.vel; added = true; }
+                if (!l.prob || !Object.keys(l.prob).length) { l.prob = sl.prob; added = true; }
+                if (l.voice !== sl.voice && !l.voiceEdited) { l.voice = sl.voice; added = true; }
+              });
+            }
           });
           if (added) persistPatterns();
         } else {
@@ -1762,7 +1773,7 @@
           </div>
           <div class="insp-item">
             <select class="insp-select" id="iVoice" aria-label="Voice">
-              ${VOICES.map((v) => `<option value="${v}" ${v.toLowerCase() === String(layer.voice).toLowerCase() ? 'selected' : ''}>${v}</option>`).join('')}
+              ${VOICES.map((v) => `<option value="${v}" ${v.toLowerCase() === String(layer.voice).toLowerCase() ? 'selected' : ''} >${VOICE_LABELS[v] || v}</option>`).join('')}
             </select>
           </div>
           <div class="insp-item">
