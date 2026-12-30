@@ -2465,14 +2465,22 @@
             ctx.lineWidth = pulsing ? 4.2 : isActive ? 2.6 : 1.7;
             ctx.stroke();
           }
-          pts.forEach((pt) => {
+          getEffectiveVertices(layer).forEach((a, vi) => {
+            const pt = pts[vi];
+            const stepIdx = ((Math.round(a * layer.n) % layer.n) + layer.n) % layer.n;
+            const vel = (layer.vel && layer.vel[stepIdx]) ?? 1;
+            const prob = (layer.prob && layer.prob[stepIdx]) ?? 1;
+            const base = isActive ? 7.5 : 5.5;
+            ctx.save();
+            ctx.globalAlpha *= 0.35 + 0.65 * prob;
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, isActive ? 7.5 : 5.5, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, base * (0.55 + 0.45 * vel), 0, Math.PI * 2);
             ctx.fillStyle = layer.color;
             ctx.fill();
             ctx.lineWidth = 2;
             ctx.strokeStyle = '#080b10';
             ctx.stroke();
+            ctx.restore();
           });
           ctx.restore();
         });
