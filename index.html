@@ -669,6 +669,8 @@
         <button id="swingPlus" aria-label="Increase Swing">+</button>
       </div>
     </div>
+    <button class="tb-btn" id="velModeBtn" title="Velocity edit mode">VEL</button>
+    <button class="tb-btn" id="probModeBtn" title="Probability edit mode">PROB</button>
     <button class="tb-btn active" id="seqToggleBtn" title="Toggle step sequencer view" aria-label="Toggle step sequencer view" aria-pressed="true">SEQ</button>
   </header>
 
@@ -1040,6 +1042,15 @@
       const patternCountMeta = document.getElementById('patternCountMeta');
       const patternNameInput = document.getElementById('patternNameInput');
       const seqToggleBtn = document.getElementById('seqToggleBtn');
+      let editMode = 'step';
+      const velModeBtn = document.getElementById('velModeBtn');
+      const probModeBtn = document.getElementById('probModeBtn');
+      function setEditMode(m){ editMode = editMode===m ? 'step' : m;
+        velModeBtn.classList.toggle('active', editMode==='vel');
+        probModeBtn.classList.toggle('active', editMode==='prob');
+        showToast(editMode==='vel'?'Velocity: tap a lit pad to cycle 100/70/40%':editMode==='prob'?'Probability: tap a lit pad to cycle 100/75/50/25%':'Step edit'); }
+      velModeBtn.addEventListener('click', ()=>{ensureAudio();setEditMode('vel');});
+      probModeBtn.addEventListener('click', ()=>{ensureAudio();setEditMode('prob');});
       const randomBtn = document.getElementById('randomBtn');
       const layerHudEl = document.getElementById('layerHud');
       const inspectorBarEl = document.getElementById('inspectorBar');
@@ -1864,6 +1875,22 @@
         const effAngle = stepIdx / layer.n;
         const eff = getEffectiveVertices(layer);
         const existing = eff.findIndex((a) => angularDist01(a, effAngle) < 0.45 / layer.n);
+        if (editMode !== 'step') {
+          if (existing < 0) { showToast('Tap a lit pad'); return; }
+          pushUndo();
+          layer.vel = layer.vel || {}; layer.prob = layer.prob || {};
+          if (editMode === 'vel') {
+            const cur = layer.vel[stepIdx] ?? 1;
+            layer.vel[stepIdx] = cur >= 1 ? 0.7 : cur >= 0.7 ? 0.4 : 1;
+            playVoice(layer.voice, 0.9 * layer.vel[stepIdx]);
+            showToast('Velocity ' + Math.round(layer.vel[stepIdx]*100) + '%');
+          } else {
+            const cur = layer.prob[stepIdx] ?? 1;
+            layer.prob[stepIdx] = cur >= 1 ? 0.75 : cur >= 0.75 ? 0.5 : cur >= 0.5 ? 0.25 : 1;
+            showToast('Probability ' + Math.round(layer.prob[stepIdx]*100) + '%');
+          }
+          refreshUI(); return;
+        }
         if (existing >= 0) {
           if (layer.vertices.length <= 1) { showToast('Keep at least 1 step'); refreshUI(); return; }
           pushUndo();
@@ -2268,8 +2295,13 @@
             for (const a of getEffectiveVertices(layer)) {
               const crossed = sCurr >= sPrev ? (a >= sPrev && a < sCurr) : (a >= sPrev || a < sCurr);
               if (crossed) {
-                layer.pulseUntil = now + 150;
-                playVoice(layer.voice, layer.id === activeLayerId ? 1 : 0.78);
+                const stepIdx = ((Math.round(a * layer.n) % layer.n) + layer.n) % layer.n;
+                const prob = (layer.prob && layer.prob[stepIdx]) ?? 1;
+                if (Math.random() < prob) {
+                  layer.pulseUntil = now + 150;
+                  const vel = (layer.vel && layer.vel[stepIdx]) ?? 1;
+                  playVoice(layer.voice, (layer.id === activeLayerId ? 1 : 0.78) * vel);
+                }
               }
             }
           });
@@ -2453,12 +2485,19 @@
             for (let t = 0; t < cols; t++) {
               const cxCell = gridX + t * cellW;
               const hit = hitCols.has(t);
+              const vel = hit ? ((layer.vel && layer.vel[t]) ?? 1) : 1;
+              const prob = hit ? ((layer.prob && layer.prob[t]) ?? 1) : 1;
               ctx.fillStyle = hit
-                ? hexToRgba(layer.color, layer.muted ? 0.25 : isActive ? 0.95 : 0.75)
+                ? hexToRgba(layer.color, (layer.muted ? 0.25 : isActive ? 0.95 : 0.75) * (0.35 + 0.65 * vel))
                 : 'rgba(255,255,255,0.05)';
               const cw = Math.max(2, cellW - 2);
-              const ch = hit ? laneH - 8 : Math.max(3, laneH - 14);
+              const ch = hit ? (laneH - 8) * (0.45 + 0.55 * vel) : Math.max(3, laneH - 14);
               ctx.fillRect(cxCell + 1, ly + (laneH - ch) / 2, cw, ch);
+              if (hit && prob < 1 && cw > 12) {
+                ctx.fillStyle = '#0b0f16'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(String(Math.round(prob * 100)), cxCell + 1 + cw / 2, ly + laneH / 2 + 3);
+                ctx.textAlign = 'left';
+              }
             }
             ctx.fillStyle = 'rgba(255,255,255,0.06)';
             ctx.fillRect(px + 4, ly + laneH - 1, panelW - 8, 1);
