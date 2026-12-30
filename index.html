@@ -1123,6 +1123,16 @@
             else if (i > 0 && seed < 4) prob[step] = 0.75;
             else if (i > 0 && seed === 9) prob[step] = 0.25;
           });
+          // Assign newer voices where the layer name/role fits.
+          const nm = name.toLowerCase();
+          if (/conga|djembe|doumbek|tabla|taiko|batá|bata/.test(nm)) voice = 'Conga';
+          else if (/shaker|shekere|zills|manjira|hi-?hat|hat/.test(nm) && id % 2 === 0) voice = 'Shaker';
+          else if (/cowbell|clave|bell/.test(nm) && /cowbell|clave/.test(nm)) voice = 'Cowbell';
+          else if (/clap|snap/.test(nm)) voice = 'Clap';
+          else if (/drone|pad/.test(nm)) voice = 'Drone';
+          else if (/sub|bass/.test(nm) && id % 2 === 1) voice = 'Sub';
+          else if (/pluck|guitar|oud|koto|melody/.test(nm)) voice = 'Pluck';
+          else if (/marimba|balafon|gamelan|wood/.test(nm) && id % 2 === 0) voice = 'Marimba';
           return {
             id, name, n,
             phase: wrapPhase(phase, n),
