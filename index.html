@@ -1062,23 +1062,28 @@
       // ============================================================
       function buildStarterPatterns() {
         const now = Date.now();
-        const mk = (id, name, n, k, voice, color, r, phase = 0, autoPhaseStep = 0) => ({
-          id,
-          name,
-          n,
-          phase: wrapPhase(phase, n),
-          phaseFrac: 0,
-          autoPhaseStep,
-          radius: r,
-          voice,
-          color,
-          muted: false,
-          vertices: euclideanSteps(k, n),
-          ghostVertices: null,
-          ghostUntil: 0,
-          pulseUntil: 0,
-          zIndex: id - 1,
-        });
+        const mk = (id, name, n, k, voice, color, r, phase = 0, autoPhaseStep = 0) => {
+          const vertices = euclideanSteps(k, n);
+          const vel = {}, prob = {};
+          // Musical defaults: downbeat full, subdivisions softer;
+          // offbeat hits occasionally drop out. Deterministic per layer.
+          vertices.forEach((a, i) => {
+            const step = ((Math.round(a * n) + wrapPhase(phase, n)) % n + n) % n;
+            const seed = (id * 31 + step * 17 + n * 7) % 10;
+            vel[step] = step === 0 ? 1 : (step % 4 === 0 ? 0.85 : step % 2 === 0 ? 0.7 : 0.55);
+            if (i > 0 && step % 2 === 1 && seed < 3) prob[step] = seed === 0 ? 0.5 : 0.75;
+            else if (i > 0 && seed === 9) prob[step] = 0.75;
+          });
+          return {
+            id, name, n,
+            phase: wrapPhase(phase, n),
+            phaseFrac: 0, autoPhaseStep,
+            radius: r, voice, color, muted: false,
+            vertices, vel, prob,
+            ghostVertices: null, ghostUntil: 0, pulseUntil: 0,
+            zIndex: id - 1,
+          };
+        };
 
         return [
           {
