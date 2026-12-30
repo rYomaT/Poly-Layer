@@ -1070,9 +1070,17 @@
           vertices.forEach((a, i) => {
             const step = ((Math.round(a * n) + wrapPhase(phase, n)) % n + n) % n;
             const seed = (id * 31 + step * 17 + n * 7) % 10;
-            vel[step] = step === 0 ? 1 : (step % 4 === 0 ? 0.85 : step % 2 === 0 ? 0.7 : 0.55);
-            if (i > 0 && step % 2 === 1 && seed < 3) prob[step] = seed === 0 ? 0.5 : 0.75;
-            else if (i > 0 && seed === 9) prob[step] = 0.75;
+            // Only the editable values: vel 100/70/40, prob 100/75/50/25.
+            // Accent by metric position, works for even and odd n:
+            // step 0 = 100; half-cycle (or nearest) and third points = 70;
+            // other hits alternate 70/40 by hit order so odd cycles still groove.
+            const frac = step / n;
+            const near = (f) => Math.abs(frac - f) < 0.51 / n;
+            vel[step] = step === 0 ? 1
+              : (near(0.5) || near(1/3) || near(2/3) || i % 2 === 0) ? 0.7 : 0.4;
+            if (i > 0 && seed < 2) prob[step] = 0.5;
+            else if (i > 0 && seed < 4) prob[step] = 0.75;
+            else if (i > 0 && seed === 9) prob[step] = 0.25;
           });
           return {
             id, name, n,
