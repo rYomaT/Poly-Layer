@@ -812,16 +812,11 @@
         const ratio = distFromCenter / Math.max(ringRadius, 1);
         const deltaOut = distFromCenter - ringRadius;
 
+        // Dragging a vertex inward OR outward deletes it.
         if (dragState.intent === 'delete') {
-          if (ratio > DRAG_HYSTERESIS.deleteExitRatio) dragState.intent = 'move';
-        } else if (ratio < DRAG_HYSTERESIS.deleteEnterRatio && dragState.canDeleteVertex) {
+          if (ratio > DRAG_HYSTERESIS.deleteExitRatio && deltaOut < DRAG_HYSTERESIS.addExitOffset) dragState.intent = 'move';
+        } else if ((ratio < DRAG_HYSTERESIS.deleteEnterRatio || deltaOut > DRAG_HYSTERESIS.addEnterOffset) && dragState.canDeleteVertex) {
           dragState.intent = 'delete';
-        }
-
-        if (dragState.intent === 'add') {
-          if (deltaOut < DRAG_HYSTERESIS.addExitOffset) dragState.intent = 'move';
-        } else if (deltaOut > DRAG_HYSTERESIS.addEnterOffset && dragState.canAddVertex) {
-          dragState.intent = 'add';
         }
         return dragState.intent;
       }
@@ -1042,7 +1037,7 @@
       const seqToggleBtn = document.getElementById('seqToggleBtn');
       let editMode = 'step';
       function setEditMode(m){ editMode = editMode===m ? 'step' : m;
-        showToast(editMode==='vel'?'Velocity: tap a lit pad to cycle 100/70/40%':editMode==='prob'?'Probability: tap a lit pad to cycle 100/75/50/25%':'Step edit'); }
+         }
       const randomBtn = document.getElementById('randomBtn');
       const layerHudEl = document.getElementById('layerHud');
       const inspectorBarEl = document.getElementById('inspectorBar');
@@ -1880,11 +1875,11 @@
             const cur = layer.vel[stepIdx] ?? 1;
             layer.vel[stepIdx] = cur >= 1 ? 0.7 : cur >= 0.7 ? 0.4 : 1;
             playVoice(layer.voice, 0.9 * layer.vel[stepIdx]);
-            showToast('Velocity ' + Math.round(layer.vel[stepIdx]*100) + '%');
+            
           } else {
             const cur = layer.prob[stepIdx] ?? 1;
             layer.prob[stepIdx] = cur >= 1 ? 0.75 : cur >= 0.75 ? 0.5 : cur >= 0.5 ? 0.25 : 1;
-            showToast('Probability ' + Math.round(layer.prob[stepIdx]*100) + '%');
+            
           }
           refreshUI(); return;
         }
@@ -2414,26 +2409,6 @@
               ctx.textBaseline = 'middle';
               ctx.fillText('×', cx, cy);
               ctx.restore();
-            } else if (dragState.intent === 'add') {
-              const addPt = angleToXY(cx, cy, ringR, norm01(dragState.angle01 + layer.phase / layer.n + layer.phaseFrac));
-              ctx.save();
-              ctx.beginPath();
-              ctx.arc(cx, cy, ringR + DRAG_HYSTERESIS.addEnterOffset, 0, Math.PI * 2);
-              ctx.setLineDash([5, 5]);
-              ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
-              ctx.lineWidth = 1.6;
-              ctx.stroke();
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.arc(addPt.x, addPt.y, 9, 0, Math.PI * 2);
-              ctx.fillStyle = 'rgba(52, 211, 153, 0.85)';
-              ctx.fill();
-              ctx.fillStyle = '#052e16';
-              ctx.font = 'bold 13px sans-serif';
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText('+', addPt.x, addPt.y + 0.5);
-              ctx.restore();
             }
           }
         }
@@ -2460,7 +2435,9 @@
             ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(label, px + ox + bw / 2, py + headerH / 2 + 0.5);
           });
-          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(editMode==='vel' ? 'Velocity: tap lit pad 100→70→40%' : editMode==='prob' ? 'Probability: tap lit pad 100→75→50→25%' : 'VEL / PROB: tap to edit, tap pad to cycle', px + 136, py + headerH / 2 + 0.5);
+          ctx.textBaseline = 'alphabetic';
 
           layers.forEach((layer, idx) => {
             const ly = py + headerH + 3 + idx * laneH;
