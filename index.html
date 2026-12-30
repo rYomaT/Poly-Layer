@@ -669,8 +669,6 @@
         <button id="swingPlus" aria-label="Increase Swing">+</button>
       </div>
     </div>
-    <button class="tb-btn" id="velModeBtn" title="Velocity edit mode">VEL</button>
-    <button class="tb-btn" id="probModeBtn" title="Probability edit mode">PROB</button>
     <button class="tb-btn active" id="seqToggleBtn" title="Toggle step sequencer view" aria-label="Toggle step sequencer view" aria-pressed="true">SEQ</button>
   </header>
 
@@ -1043,14 +1041,8 @@
       const patternNameInput = document.getElementById('patternNameInput');
       const seqToggleBtn = document.getElementById('seqToggleBtn');
       let editMode = 'step';
-      const velModeBtn = document.getElementById('velModeBtn');
-      const probModeBtn = document.getElementById('probModeBtn');
       function setEditMode(m){ editMode = editMode===m ? 'step' : m;
-        velModeBtn.classList.toggle('active', editMode==='vel');
-        probModeBtn.classList.toggle('active', editMode==='prob');
         showToast(editMode==='vel'?'Velocity: tap a lit pad to cycle 100/70/40%':editMode==='prob'?'Probability: tap a lit pad to cycle 100/75/50/25%':'Step edit'); }
-      velModeBtn.addEventListener('click', ()=>{ensureAudio();setEditMode('vel');});
-      probModeBtn.addEventListener('click', ()=>{ensureAudio();setEditMode('prob');});
       const randomBtn = document.getElementById('randomBtn');
       const layerHudEl = document.getElementById('layerHud');
       const inspectorBarEl = document.getElementById('inspectorBar');
@@ -1858,7 +1850,12 @@
         const x = clientX - rect.left;
         const y = clientY - rect.top;
         if (x < L.px || x > L.px + L.panelW || y < L.py || y > L.py + L.headerH + L.bodyH) return null;
-        if (y < L.py + L.headerH || x < L.gridX) return { type: 'seqPanel' };
+        if (y < L.py + L.headerH) {
+          if (x >= L.px + 8 && x < L.px + 62) return { type: 'seqMode', mode: 'vel' };
+          if (x >= L.px + 66 && x < L.px + 128) return { type: 'seqMode', mode: 'prob' };
+          return { type: 'seqPanel' };
+        }
+        if (x < L.gridX) return { type: 'seqPanel' };
         const laneIdx = Math.floor((y - L.py - L.headerH - 3) / L.laneH);
         if (laneIdx < 0 || laneIdx >= layers.length) return { type: 'seqPanel' };
         const n = layers[laneIdx].n;
@@ -2104,7 +2101,9 @@
         dragState = null;
 
         if (p.seqHit) {
-          if (!multiTouchSeen && !p.moved && p.seqHit.type === 'seqCell') {
+          if (!multiTouchSeen && !p.moved && p.seqHit.type === 'seqMode') {
+            ensureAudio(); setEditMode(p.seqHit.mode);
+          } else if (!multiTouchSeen && !p.moved && p.seqHit.type === 'seqCell') {
             toggleSeqStep(p.seqHit.layerId, p.seqHit.col, p.seqHit.cols);
           }
           tapMemory.time = 0;
@@ -2453,11 +2452,15 @@
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = '#e2e8f0';
-          ctx.font = 'bold 10px sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'alphabetic';
-          ctx.fillText(`SEQ · each lane = its own n steps · tap cells to toggle ON/OFF`, px + 10, py + 14);
+          [['VEL', 8, 54, 'vel'], ['PROB', 66, 62, 'prob']].forEach(([label, ox, bw, mode]) => {
+            const on = editMode === mode;
+            ctx.fillStyle = on ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.16)';
+            drawRoundRect(ctx, px + ox, py + 2, bw, headerH - 4, 5); ctx.fill();
+            ctx.fillStyle = on ? '#04121f' : '#cbd5e1';
+            ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(label, px + ox + bw / 2, py + headerH / 2 + 0.5);
+          });
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
           layers.forEach((layer, idx) => {
             const ly = py + headerH + 3 + idx * laneH;
