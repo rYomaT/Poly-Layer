@@ -1900,6 +1900,10 @@
       }
 
       function refreshUI() {
+        // Don't rebuild panels while editing (voice select popup /
+        // name keyboard would close, e.g. on Auto phase loop).
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
         renderLayerHUD();
         renderInspectorBar();
       }
