@@ -2398,8 +2398,9 @@
 
           const sPrev = applySwing(prevP);
           const sCurr = applySwing(transport.phase01);
+          const anySolo = layers.some((l) => l.solo);
           layers.forEach((layer) => {
-            if (layer.muted) return;
+            if (layer.muted || (anySolo && !layer.solo)) return;
             for (const a of getEffectiveVertices(layer)) {
               const crossed = sCurr >= sPrev ? (a >= sPrev && a < sCurr) : (a >= sPrev || a < sCurr);
               if (crossed) {
