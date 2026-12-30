@@ -923,12 +923,28 @@
       // 4. Web Audio API Synthesizer
       // ============================================================
       let audioCtx = null;
+      let audioUnlocked = false;
       function ensureAudio() {
         try {
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+            const p = audioCtx.resume();
+            if (p && p.catch) p.catch(() => {});
+          }
+          if (!audioUnlocked) {
+            // iOS Safari unlock: play a silent buffer inside the gesture.
+            const buf = audioCtx.createBuffer(1, 1, 22050);
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(audioCtx.destination);
+            src.start(0);
+            audioUnlocked = true;
+          }
         } catch (_) {}
       }
+      // Unlock on any first touch/click anywhere (Safari needs a gesture).
+      ['pointerdown', 'touchend', 'click'].forEach((ev) =>
+        window.addEventListener(ev, ensureAudio, { passive: true }));
 
       function playVoice(voice, gainScale = 1) {
         if (!audioCtx) return;
