@@ -1656,14 +1656,16 @@
             <span class="hud-meta">(${layer.vertices.length}/${layer.n}${phaseTxt})</span>
             ${autoBadge}
             <button class="hud-mute-btn ${layer.solo ? 'muted' : ''}" data-action="solo" title="Solo">S</button>
-            <button class="hud-mute-btn ${layer.muted ? 'muted' : ''}" data-action="mute" title="Mute">M</button>
+            <button class="hud-mute-btn ${layer.muted ? 'muted' : ''}" style="margin-left:2px" data-action="mute" title="Mute">M</button>
           `;
 
           const soloBtn = chip.querySelector('[data-action="solo"]');
           soloBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
           soloBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            layer.solo = !layer.solo;
+            const was = layer.solo;
+            layers.forEach((l) => { l.solo = false; });
+            layer.solo = !was;
             refreshUI();
           });
           const muteBtn = chip.querySelector('[data-action="mute"]');
