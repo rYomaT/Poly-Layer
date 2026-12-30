@@ -1566,11 +1566,20 @@
             </div>
             <button class="pattern-load-btn" data-action="load">Load</button>
             <button class="pattern-fav-btn" data-action="fav" title="Favorite">${favorites.has(p.name)?'★':'☆'}</button>
+            ${genreOf(p.name) === 'My Patterns' ? '<button class="pattern-fav-btn" data-action="del" title="Delete">×</button>' : ''}
           `;
           row.addEventListener('click', (e) => {
             if (e.target.dataset.action === 'fav') {
               e.stopPropagation();
               toggleFavorite(p.name);
+              return;
+            }
+            if (e.target.dataset.action === 'del') {
+              e.stopPropagation();
+              savedPatterns = savedPatterns.filter((x) => x.name !== p.name);
+              favorites.delete(p.name);
+              persistPatterns();
+              renderPatternList();
               return;
             }
             applyPatternEntry(p);
