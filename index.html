@@ -1128,14 +1128,14 @@
           vertices.forEach((a, i) => {
             const step = ((Math.round(a * n) + wrapPhase(phase, n)) % n + n) % n;
             const seed = (id * 31 + step * 17 + n * 7) % 10;
-            // Only the editable values: vel 100/70/40, prob 100/75/50/25.
+            // Only the editable values: vel 100/70/40/20, prob 100/75/50/25.
             // Accent by metric position, works for even and odd n:
             // step 0 = 100; half-cycle (or nearest) and third points = 70;
             // other hits alternate 70/40 by hit order so odd cycles still groove.
             const frac = step / n;
             const near = (f) => Math.abs(frac - f) < 0.51 / n;
             vel[step] = step === 0 ? 1
-              : (near(0.5) || near(1/3) || near(2/3) || i % 2 === 0) ? 0.7 : 0.4;
+              : (near(0.5) || near(1/3) || near(2/3)) ? 0.7 : (i % 2 === 0 ? 0.4 : 0.2);
             if (i > 0 && seed < 2) prob[step] = 0.5;
             else if (i > 0 && seed < 4) prob[step] = 0.75;
             else if (i > 0 && seed === 9) prob[step] = 0.25;
@@ -1973,7 +1973,7 @@
           layer.vel = layer.vel || {}; layer.prob = layer.prob || {};
           if (editMode === 'vel') {
             const cur = layer.vel[stepIdx] ?? 1;
-            layer.vel[stepIdx] = cur >= 1 ? 0.7 : cur >= 0.7 ? 0.4 : 1;
+            layer.vel[stepIdx] = cur >= 1 ? 0.7 : cur >= 0.7 ? 0.4 : cur >= 0.4 ? 0.2 : 1;
             playVoice(layer.voice, 0.9 * layer.vel[stepIdx]);
             
           } else {
@@ -2544,7 +2544,7 @@
             ctx.fillText(label, px + ox + bw / 2, py + headerH / 2 + 0.5);
           });
           ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillText(editMode==='vel' ? 'Velocity: tap lit pad 100→70→40%' : editMode==='prob' ? 'Probability: tap lit pad 100→75→50→25%' : 'VEL / PROB: tap to edit, tap pad to cycle', px + 136, py + headerH / 2 + 0.5);
+          ctx.fillText(editMode==='vel' ? 'Velocity: tap lit pad 100→70→40→20%' : editMode==='prob' ? 'Probability: tap lit pad 100→75→50→25%' : 'VEL / PROB: tap to edit, tap pad to cycle', px + 136, py + headerH / 2 + 0.5);
           ctx.textBaseline = 'alphabetic';
 
           layers.forEach((layer, idx) => {
