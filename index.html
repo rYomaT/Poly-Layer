@@ -714,7 +714,7 @@
       };
 
       const PALETTE = ['#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#22d3ee'];
-      const VOICES = ['Kick', 'Snare', 'Hat', 'Clav', 'Rim', 'Wood', 'Bell', 'Bass'];
+      const VOICES = ['Kick', 'Snare', 'Hat', 'Clav', 'Rim', 'Wood', 'Bell', 'Bass', 'Shaker', 'Conga', 'Cowbell', 'Clap', 'Pluck', 'Marimba', 'Sub', 'Drone'];
 
       function safeVibrate(ms) {
         try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
@@ -937,6 +937,7 @@
           g.connect(audioCtx.destination);
           const vol = 0.28 * gainScale;
           const v = String(voice || 'Clav').toLowerCase();
+          const noise=(dur,filterType,freq,q=1)=>{const buf=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*dur),audioCtx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=audioCtx.createBufferSource();src.buffer=buf;const f=audioCtx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;f.Q.value=q;src.connect(f).connect(g);src.start(now);};
 
           if (v === 'kick') {
             const o = audioCtx.createOscillator();
@@ -996,6 +997,46 @@
             g.gain.setValueAtTime(vol * 0.55, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
             o.connect(g); o.start(now); o.stop(now + 0.29);
+          } else if (v === 'shaker') {
+            g.gain.setValueAtTime(vol * 0.32, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            noise(0.09, 'highpass', 8000);
+          } else if (v === 'conga') {
+            const o = audioCtx.createOscillator(); o.type = 'sine';
+            o.frequency.setValueAtTime(320, now);
+            o.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+            g.gain.setValueAtTime(vol * 0.95, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            o.connect(g); o.start(now); o.stop(now + 0.17);
+          } else if (v === 'cowbell') {
+            [587, 845].forEach((f) => { const o = audioCtx.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(g); o.start(now); o.stop(now + 0.13); });
+            g.gain.setValueAtTime(vol * 0.34, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          } else if (v === 'clap') {
+            g.gain.setValueAtTime(vol * 0.7, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            noise(0.14, 'bandpass', 1500, 1.2);
+          } else if (v === 'pluck') {
+            const o = audioCtx.createOscillator(); o.type = 'triangle'; o.frequency.value = 440;
+            const o2 = audioCtx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 880;
+            g.gain.setValueAtTime(vol * 0.8, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            o.connect(g); o2.connect(g); o.start(now); o2.start(now); o.stop(now + 0.36); o2.stop(now + 0.36);
+          } else if (v === 'marimba') {
+            const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = 523.25;
+            g.gain.setValueAtTime(vol * 0.85, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            o.connect(g); o.start(now); o.stop(now + 0.31);
+          } else if (v === 'sub') {
+            const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = 55;
+            g.gain.setValueAtTime(vol * 1.1, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            o.connect(g); o.start(now); o.stop(now + 0.31);
+          } else if (v === 'drone') {
+            [110, 164.81].forEach((f) => { const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(now); o.stop(now + 1.2); });
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(vol * 0.4, now + 0.15);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
           } else {
             const o = audioCtx.createOscillator();
             o.type = 'sawtooth';
